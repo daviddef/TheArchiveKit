@@ -1,0 +1,15 @@
+{
+ "credit": "Flags: Flags Atlas, by David Defranceski, drawn for this project",
+ "licence": "No open licence. The Flags Atlas's own art, used on David Defranceski's archive sites with his permission.",
+ "flags": {
+  "barbados-flags--era-1966": {
+   "country": "barbados-flags",
+   "from": 1966,
+   "to": null,
+   "polity": "Independent Barbados",
+   "evidence": "attested",
+   "page": "/flags/barbados-flags/#era-1966",
+   "sha256": "871feb54b280316347b6fa3f3166e05164d59cbf15be47dbc93273276b20b417"
+  }
+ }
+}

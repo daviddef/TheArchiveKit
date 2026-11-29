@@ -1,0 +1,17 @@
+---
+/* The head of a story page: the route with its flags, the title, one sentence (kit/docs/story-page.md).
+ *
+ *   <TaleHero title="…" stops={[{place: "Chatham 1805", flags: [{id: "uk-flags--era-1801", title: "United Kingdom, 1805"}]}]}>
+ *     One sentence.
+ *   </TaleHero>
+ *
+ * The page title lives here, so the page tells its layout not to draw its own (`ownHeader`). `stops` is optional. */
+import "../styles/storypage.css";
+import FlagRoute from "./FlagRoute.astro";
+const { title, stops = [] } = Astro.props;
+---
+<div class="tale-hero">
+  {stops.length > 0 && <FlagRoute stops={stops} />}
+  <h1>{title}</h1>
+  <p class="tale-line"><slot /></p>
+</div>

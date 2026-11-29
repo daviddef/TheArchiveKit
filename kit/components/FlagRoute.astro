@@ -1,0 +1,29 @@
+---
+/* The places of a story, each with the flag of its year and, where it differs, today's.
+ *
+ *   stops  [{ place, note?, flags?: [{ id, title }] }]
+ *
+ * `id` is a Flags Atlas flag era ("barbados-flags--era-1966") held in kit/data/flags (the ribbon flags) or
+ * kit/data/pageflags (added for a page with kit/tools/pageflags.py). An id the kit does not hold STOPS THE BUILD: a
+ * page must not quietly lose its flag. `title` is the words a reader gets on hover and from a screen reader: say the
+ * state and the year, or "<place> today". Art: David Defranceski's Flags Atlas, used on his archives; no open licence. */
+import "../styles/storypage.css";
+const { stops = [] } = Astro.props;
+const ART = {
+  ...import.meta.glob("../data/flags/*.svg", { eager: true, query: "?url", import: "default" }),
+  ...import.meta.glob("../data/pageflags/*.svg", { eager: true, query: "?url", import: "default" }),
+};
+const src = (id) => {
+  const hit = Object.entries(ART).find(([k]) => k.endsWith(`/${id}.svg`));
+  if (!hit) throw new Error(`FlagRoute: the kit holds no flag "${id}" (add it with kit/tools/pageflags.py)`);
+  return hit[1];
+};
+---
+<ol class="tale-route" aria-label="Places">
+  {stops.map((s) => (
+    <li>
+      {(s.flags || []).map((f) => <img class="tale-flag" src={src(f.id)} alt={f.title} title={f.title} width="27" height="18" decoding="async" />)}
+      <span>{s.place}{s.note && <em> ({s.note})</em>}</span>
+    </li>
+  ))}
+</ol>

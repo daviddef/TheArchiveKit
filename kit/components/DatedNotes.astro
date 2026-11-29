@@ -1,0 +1,17 @@
+---
+/* Research notes in date order, so a run of updates is a list and not one block.
+ *
+ *   notes  [{ when, text }]  text may hold **bold**, *italic*, «quotes», [links](/page/) and blank lines.
+ *   u      the archive's base helper, for the links. */
+import "../styles/storypage.css";
+import { mdNote } from "../lib/md.js";
+const { notes = [], u = (p) => p } = Astro.props;
+---
+<dl class="tale-log">
+  {notes.map((n) => (
+    <>
+      <dt>{n.when}</dt>
+      <dd set:html={mdNote(n.text, u)} />
+    </>
+  ))}
+</dl>

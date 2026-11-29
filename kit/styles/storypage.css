@@ -1,0 +1,105 @@
+/* The story page: one look for the written pages in every archive (kit/docs/story-page.md).
+ *
+ * TOKENS ONLY, as story.css: every colour and typeface is the archive's own (--ink, --ink-2, --ink-3, --rule, --panel,
+ * --accent, --accent-wash, --ochre, --ochre-ink, --serif, --sans), so each archive keeps its accent and its dark theme.
+ * Imported by the components that use it; an archive imports nothing.
+ *
+ * ONE TYPE SCALE, five sizes. Display (the archive's page title), heading, reading, small, label. Nothing here uses a
+ * sixth. ONE WIDTH: everything runs to the edges of the page frame, level with the header (measure.css), including the
+ * archive's own .note, .cap and .dek when they sit inside a story page.
+ *
+ * Class names all begin "tale-" so nothing an archive already styles is touched. */
+:root {
+  --tale-heading: clamp(1.45rem, 3vw, 2rem);
+  --tale-read: 1.1875rem;
+  --tale-small: .9rem;
+  --tale-label: .72rem;
+}
+
+.tale { display: flex; flex-direction: column; gap: 2.8rem; padding-block: 2.2rem 2.8rem; min-width: 0; font-size: var(--tale-read); line-height: 1.55; }
+.tale :where(.note, .cap, .dek, .lede, .prose) { max-width: none; }
+
+/* the head: where, who, one sentence */
+.tale-hero { display: flex; flex-direction: column; gap: .8rem; min-width: 0; }
+.tale-hero h1 { font-size: clamp(2.3rem, 5.6vw, 3.85rem); line-height: 1.04; margin: 0; }
+.tale-line { margin: 0; }
+
+.tale-route { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center;
+  font-family: var(--sans); font-size: var(--tale-small); line-height: 1.4; color: var(--ink-2); }
+.tale-route li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin: 0; min-width: 0; }
+.tale-route li + li::before { content: "\2192" / ""; color: var(--ink-3); margin-right: .5rem; }
+.tale-route em { font-style: normal; color: var(--ink-3); }
+.tale-flag { display: block; width: 27px; height: 18px; object-fit: cover; border-radius: 2px; box-shadow: 0 0 0 1px var(--rule); }
+
+.tale-sec { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.tale-sec > h2 { font-size: var(--tale-heading); line-height: 1.15; margin: 0; }
+.tale-label { font-family: var(--sans); font-size: var(--tale-label); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin: 0; }
+.tale-small { font-family: var(--sans); font-size: var(--tale-small); line-height: 1.55; color: var(--ink-3); margin: 0; }
+
+/* one square for each year, then what happened */
+.tale-years { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; list-style: none; margin: 0; padding: 0; }
+.tale-years-long { grid-auto-flow: row; grid-template-columns: repeat(20, minmax(0, 1fr)); }
+.tale-years li { height: 2.1rem; margin: 0; border-radius: 3px; background: var(--accent-wash); display: flex; align-items: center; justify-content: center;
+  font-family: var(--sans); font-size: var(--tale-label); font-weight: 600; color: var(--ink-3); overflow: hidden; }
+.tale-years li.tale-on { background: var(--accent); color: var(--panel); }
+.tale-years li.tale-end { background: var(--ochre-ink, var(--ochre)); color: var(--panel); }
+.tale-beats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; list-style: none; margin: 0; padding: 0; }
+.tale-beats li { border-top: 2px solid var(--accent); padding-top: .5rem; margin: 0; line-height: 1.4; }
+.tale-beats li.tale-end { border-color: var(--ochre); }
+.tale-beats .tale-label { display: block; margin-bottom: .2rem; }
+
+/* relatives, as things to tap */
+.tale-people { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .6rem; list-style: none; margin: 0; padding: 0; }
+.tale-people li { margin: 0; display: flex; min-width: 0; }
+.tale-who { flex: 1; display: flex; gap: .75rem; align-items: center; padding: .55rem .9rem .55rem .6rem; border: 1px solid var(--rule); border-radius: 999px;
+  text-decoration: none; color: var(--ink); min-width: 0; line-height: 1.25; }
+a.tale-who:hover { border-color: var(--accent); background: var(--accent-wash); }
+.tale-ini { flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--accent-wash); color: var(--accent); display: flex; align-items: center; justify-content: center;
+  font-family: var(--sans); font-size: var(--tale-small); font-weight: 600; }
+.tale-who span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.tale-who strong { display: block; font-weight: 600; }
+a.tale-who strong { color: var(--accent); }
+.tale-who small { display: block; font-family: var(--sans); font-size: var(--tale-label); line-height: 1.45; color: var(--ink-3); }
+
+/* the proof, one card a record */
+.tale-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .8rem; }
+.tale-card { border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.tale-card blockquote { margin: 0; padding: 0; border: 0; font-family: var(--serif); font-size: var(--tale-read); font-style: italic; line-height: 1.4; color: var(--ink); }
+.tale-card p { margin: 0; overflow-wrap: anywhere; }
+.tale-card .tale-src { margin-top: auto; font-family: var(--sans); font-size: var(--tale-small); line-height: 1.55; color: var(--ink-3); }
+
+/* how sure */
+.tale-sure { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .8rem; }
+.tale-sure > div { border-radius: 8px; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.tale-sure ul { margin: 0; padding-left: 1.1rem; line-height: 1.4; }
+.tale-sure li + li { margin-top: .4rem; }
+.tale-yes { background: var(--accent-wash); }
+.tale-may { border: 1px solid var(--ochre); }
+.tale-open { border: 1px dashed var(--rule-strong, var(--rule)); }
+
+/* the detail, folded and never deleted */
+.tale-folds { display: flex; flex-direction: column; border-bottom: 1px solid var(--rule); }
+.tale-fold { border-top: 1px solid var(--rule); }
+.tale-fold > summary { cursor: pointer; padding: .8rem 0; font-weight: 600; }
+.tale-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tale-foldbody { display: flex; flex-direction: column; gap: 1rem; padding: .2rem 0 1.4rem; min-width: 0; }
+.tale-foldbody > * { margin-block: 0; }
+
+.tale-log { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .8rem 1rem; margin: 0; }
+.tale-log dt { font-family: var(--sans); font-size: var(--tale-small); font-weight: 600; color: var(--ink-3); padding-top: .2rem; }
+.tale-log dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.tale-log dd p + p { margin-top: .7rem; }
+
+@media (max-width: 760px) {
+  .tale { gap: 2.2rem; }
+  .tale-years, .tale-years-long { grid-auto-flow: row; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .tale-beats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tale-route { flex-direction: column; align-items: flex-start; }
+  .tale-route li + li::before { content: none; }
+  .tale-log { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+  .tale-log dd { margin-bottom: .7rem; }
+}
+@media print {
+  .tale-fold > summary { list-style: none; }
+  .tale-flag, .tale-years li { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

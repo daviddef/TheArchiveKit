@@ -1,0 +1,20 @@
+---
+/* How sure the archive is, in three boxes. Each list takes short sentences; **bold**, «quotes» and *italic* work.
+ * A box with nothing in it is not drawn. */
+import "../styles/storypage.css";
+import { md } from "../lib/md.js";
+const { documented = [], inferred = [], unknown = [] } = Astro.props;
+const boxes = [
+  ["Documented", "tale-yes", documented],
+  ["Inferred", "tale-may", inferred],
+  ["Still unknown", "tale-open", unknown],
+].filter(([, , list]) => list.length);
+---
+<div class="tale-sure">
+  {boxes.map(([label, cls, list]) => (
+    <div class={cls}>
+      <p class="tale-label">{label}</p>
+      <ul>{list.map((t) => <li set:html={md(t)} />)}</ul>
+    </div>
+  ))}
+</div>

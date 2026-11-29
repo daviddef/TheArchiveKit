@@ -1,0 +1,30 @@
+---
+/* The relatives a story names, each a thing to tap.
+ *
+ *   people  [{ name, role, href? }]   href already carries the archive's base (pass it through the archive's u()).
+ *
+ * Someone with no page is drawn without a link and says "no page yet". A LIVING relative is passed with name and
+ * relationship only, and no href unless the archive already publishes a page for them. */
+import "../styles/storypage.css";
+const { people = [] } = Astro.props;
+const initials = (n) => {
+  const w = String(n).split(/[\s'’-]+/).filter(Boolean);
+  const first = String(n).split(/\s+/).filter(Boolean);
+  const a = first[0]?.[0] || "";
+  const b = first.length > 1 ? first[first.length - 1][0] : (w[1]?.[0] || "");
+  return (a + b).toUpperCase();
+};
+---
+<ul class="tale-people">
+  {people.map((p) => {
+    const Tag = p.href ? "a" : "div";
+    return (
+      <li>
+        <Tag class="tale-who" href={p.href || undefined}>
+          <span class="tale-ini" aria-hidden="true">{initials(p.name)}</span>
+          <span><strong>{p.name}</strong><small>{p.role}{!p.href && " · no page yet"}</small></span>
+        </Tag>
+      </li>
+    );
+  })}
+</ul>

@@ -1,0 +1,26 @@
+---
+/* A life at a glance: one square for each year, then the moments, in words.
+ *
+ *   from, to   first and last year drawn
+ *   marked     years to colour (a record falls in them)
+ *   end        the year to colour as the end
+ *   beats      [{ when, text, end? }]: the words. The squares are decoration for the eye; everything they show is in
+ *              the beats, so the strip is hidden from screen readers.
+ * Never use it for a living person: it prints years. */
+import "../styles/storypage.css";
+const { from, to, marked = [], end, beats = [] } = Astro.props;
+if (!Number.isInteger(from) || !Number.isInteger(to) || to < from || to - from > 120) throw new Error(`LifeStrip: from ${from} to ${to} is not a life`);
+const years = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const short = (y) => String(y).slice(-2);
+const long = years.length > 30;
+---
+<ol class:list={["tale-years", { "tale-years-long": long }]} aria-hidden="true">
+  {years.map((y) => (
+    <li class:list={{ "tale-end": y === end, "tale-on": y !== end && marked.includes(y) }} title={String(y)}>{short(y)}</li>
+  ))}
+</ol>
+<ol class="tale-beats">
+  {beats.map((b) => (
+    <li class:list={{ "tale-end": b.end }}><span class="tale-label">{b.when}</span>{b.text}</li>
+  ))}
+</ol>
