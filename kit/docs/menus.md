@@ -10,7 +10,7 @@ The Research tab is separate: see [research-menu.md](research-menu.md).
 | People | **Lists** (People, Every Name, The Register, Households where held, Marriages) and ONE link, **Drawn**, to a hub `/drawn/`. The tree, the trees, blood relatives, the timeline and the direct line are listed on the hub, each with one line saying what it shows. |
 | Places & families | Places (with The Lines and The Atlas) and the families as **one hub link "All the families"** plus at most four named families: the archive's own line first, then others A to Z (David, 12 Nov 2026). Every family page that leaves the menu is linked from `/families/`. |
 | The name | The Name, The forenames. Every archive has this group. |
-| Research | the eight core pages in the three groups of research-menu.md, plus ONE "Deep dives" sub-group whose heading links to a hub listing every local study, check and deep dive. About 12 to 14 links. |
+| Research | the nine core pages in the three groups of research-menu.md, plus ONE "Deep dives" sub-group whose heading links to a hub listing every local study, check and deep dive. About 12 to 14 links. |
 
 ## How a hub is built
 

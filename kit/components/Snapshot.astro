@@ -1,0 +1,62 @@
+---
+/* One snapshot: a record page, or one entry on it, as it was read, with where it is.
+ *
+ * Used by /snapshots/ (Snapshots.astro) and on any page that cites the same reading. The close crop of the
+ * entry, where there is one, is shown first; the whole page is one click away. The caption always says
+ * which book and where in it, and links the original where there is a viewer to link. It is evidence,
+ * reduced, not a substitute for the original. Data shape: kit/lib/snapshots.js.
+ *
+ *   s          one row of data/snapshots.json
+ *   compact    leave out what the page says and the link back to /snapshots/ (for use on a person's page)
+ *   people     show who the reading supports (default: yes, unless compact)
+ *   dir        the image folder under site/public/ (default "snaps")
+ *   linkable   (url) => boolean: may the working note's address be shown? Default: no (the research
+ *              notes are usually in a private repository, and a link a reader cannot open is worse than none) */
+import { u as kitU } from "../lib/url.js";
+import { md } from "../lib/md.js";
+import { imageHref, personHref } from "../lib/snapshots.js";
+const { s, compact = false, people = !compact, u = kitU, dir = "snaps", linkable = () => false } = Astro.props;
+const first = imageHref(s.entry || s.page, u, dir);
+const whole = imageHref(s.page || s.entry, u, dir);
+const who = (s.people || []).filter((p) => p && p.name);
+---
+<figure class:list={["snp", { "snp-compact": compact }]} id={s.id} data-no-autolink>
+  <a class="snp-img" href={whole} aria-label={`Open the image: ${s.title}`}>
+    <img src={first} width={s.w || undefined} height={s.h || undefined} loading="lazy" decoding="async"
+      alt={`${s.title}. The page as read: ${s.where}.`} />
+  </a>
+  <figcaption class="snp-cap">
+    <strong class="snp-title">{s.title}</strong>
+    <span class="snp-where">{s.film}{s.film && s.where ? " · " : ""}{s.where}</span>
+    {!compact && s.says && <span class="snp-says"><Fragment set:html={md(s.says)} /></span>}
+    {people && who.length > 0 && (
+      <span class="snp-who">Supports: {who.map((p, i) => (
+        <Fragment>{i ? ", " : ""}<a href={u(personHref(p))}>{p.name}</a></Fragment>
+      ))}</span>
+    )}
+    <span class="snp-links">
+      {s.view && <a href={s.view} rel="noopener">Open the original in the viewer →</a>}
+      {s.entry && s.page && <a href={whole}>The whole page</a>}
+      {s.noteUrl && linkable(s.noteUrl) && <a href={s.noteUrl} rel="noopener">The working note</a>}
+      {compact && <a href={u(`/snapshots/#${s.id}`)}>All snapshots</a>}
+    </span>
+  </figcaption>
+</figure>
+
+<style is:global>
+  .snp { display:grid; grid-template-columns:minmax(0,26rem) minmax(0,1fr); gap:1.1rem; align-items:start; margin:0; padding:1rem 0;
+    border-top:1px solid var(--rule,rgba(128,128,128,.22)); scroll-margin-top:6rem; }
+  .snp:target { outline:2px solid var(--accent,#963); outline-offset:6px; }
+  .snp-img { display:flex; align-items:center; justify-content:center; min-height:3rem; overflow:hidden;
+    background:var(--panel,rgba(128,128,128,.09)); border:1px solid var(--rule,rgba(128,128,128,.22)); border-radius:3px; }
+  .snp-img img { display:block; min-width:0; max-width:100%; height:auto; max-height:22rem; object-fit:contain; }
+  .snp-img:focus-visible { outline:2px solid var(--accent,#963); outline-offset:2px; }
+  .snp-cap { display:flex; flex-direction:column; gap:.4rem; min-width:0; overflow-wrap:anywhere; }
+  .snp-title { font-size:1rem; line-height:1.35; }
+  .snp-where { font-size:.82rem; color:var(--ink-3,#777); }
+  .snp-says { font-size:.9rem; color:var(--ink-2,inherit); }
+  .snp-who { font-size:.86rem; }
+  .snp-links { display:flex; flex-wrap:wrap; gap:.3rem 1rem; font-size:.86rem; }
+  .snp-compact { grid-template-columns:minmax(0,14rem) minmax(0,1fr); }
+  @media (max-width:720px) { .snp, .snp-compact { grid-template-columns:minmax(0,1fr); gap:.6rem; } }
+</style>

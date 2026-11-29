@@ -1,5 +1,5 @@
 {
-  "note": "The Research menu, as the estate means it. Written 12 November 2026 when the Investigations and Evidence menus became one Research tab (David's decision, the Defranceski trial, TheDefranceski PR #4, then seven archives). It replaces data/evidence-menu.json as the canon an archive is checked against; the eight core pages, their routes and their labels are the Evidence canon's, unchanged. What is new: the core pages are READ IN THE ORDER OF THE THREE GROUPS (To do: open-questions, errands, worklist; What's new: searched, corrections, changes; Sources & method: sources, method), and an archive's own pages (deep dives, the registers and places the Atlas also carries, a Checks group) may stand in the same menu, so they are reported as local and are not a departure. A menu label is estate-wide so a reader learns it once; a page TITLE may stay the archive's own voice.",
+  "note": "The Research menu, as the estate means it. Written 12 November 2026 when the Investigations and Evidence menus became one Research tab (David's decision, the Defranceski trial, TheDefranceski PR #4, then seven archives). It replaces data/evidence-menu.json as the canon an archive is checked against; the first eight core pages, their routes and their labels are the Evidence canon's, unchanged; Snapshots (29 November 2026, David: consistent across archives) is the ninth, in this canon only. What is new: the core pages are READ IN THE ORDER OF THE THREE GROUPS (To do: open-questions, errands, worklist; What's new: searched, corrections, changes; Sources & method: sources, method), and an archive's own pages (deep dives, the registers and places the Atlas also carries, a Checks group) may stand in the same menu, so they are reported as local and are not a departure. A menu label is estate-wide so a reader learns it once; a page TITLE may stay the archive's own voice.",
   "group": "Research",
   "grouped": true,
   "local_ok": true,
@@ -24,7 +24,8 @@
       "head": "Sources & method",
       "keys": [
         "sources",
-        "method"
+        "method",
+        "snapshots"
       ],
       "also": [
         "documents",
@@ -86,6 +87,12 @@
       "route": "/method/",
       "label": "Method",
       "asks": "What would make you believe or not believe this?"
+    },
+    {
+      "key": "snapshots",
+      "route": "/snapshots/",
+      "label": "Snapshots",
+      "asks": "What does the page behind a reading look like?"
     }
   ],
   "optional": [

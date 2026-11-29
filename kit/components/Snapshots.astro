@@ -1,0 +1,73 @@
+---
+/* The /snapshots/ page, the same in every archive: the record pages behind the readings, book by book.
+ *
+ * An archive that says «the register reads…» and shows nothing is asking to be taken on trust. The
+ * Blažević archive began keeping the pages on 11 October 2026; this is that page, made the estate's.
+ * The archive's page supplies its own layout, title and rows; this draws everything under the heading,
+ * including the honest empty state for an archive that has none yet.
+ *
+ *   rows      data/snapshots.json `rows` (kit/tools/snapshots.py builds it; shape in kit/lib/snapshots.js)
+ *   credit    one plain sentence: who holds the originals shown here
+ *   note      anything this archive wants a reader to know first, one plain paragraph (optional)
+ *   links     [[href, label], …] to the pages that hold the words (readings, sources, searched)
+ *   dir       the image folder under site/public/ (default "snaps")
+ *   linkable  passed to Snapshot: may a working note's address be shown? */
+import { u as kitU } from "../lib/url.js";
+import Snapshot from "./Snapshot.astro";
+import { byBook, totals } from "../lib/snapshots.js";
+const { rows = [], credit = "", note = "", links = [], u = kitU, dir = "snaps", linkable } = Astro.props;
+const books = byBook(rows);
+const t = totals(rows);
+---
+<section class="blk snps" data-no-autolink>
+  <p class="lede">A reading is only as good as the person who made it. So the page behind it is kept here,
+    reduced to a readable size, with where it is, so the claim can be checked against the page and not only
+    against this site's account of it.</p>
+  <p class="snps-what">A snapshot is a picture of a record page, or of one entry on it. It is not a
+    transcription, and it is not a licence to reuse the image.
+    {credit || "The originals belong to whoever keeps them."}</p>
+  {note && <p class="snps-what">{note}</p>}
+
+  {rows.length === 0 ? (
+    <p class="snps-empty"><strong>No snapshots yet.</strong> When a record page is read for this archive and
+      its image is kept, it will appear here with the book, the place in it and what it says.</p>
+  ) : (
+    <Fragment>
+      <p class="snps-count">{t.finds} {t.finds === 1 ? "find" : "finds"} · {t.images} {t.images === 1 ? "image" : "images"} · {books.length} {books.length === 1 ? "source" : "sources"}</p>
+      {books.length > 1 && (
+        <details class="snps-toc" open={books.length <= 12}>
+          <summary>Jump to a source</summary>
+          <ul>{books.map((b) => (
+            <li><a href={`#${b.id}`}>{b.film}</a> <span class="snps-n">{b.rows.length}</span></li>
+          ))}</ul>
+        </details>
+      )}
+    </Fragment>
+  )}
+
+  {books.map((b) => (
+    <section class="snps-book" id={b.id}>
+      <h2>{b.film}</h2>
+      <p class="snps-n">{b.rows.length} {b.rows.length === 1 ? "find" : "finds"}</p>
+      {b.rows.map((r) => <Snapshot s={r} u={u} dir={dir} linkable={linkable} />)}
+    </section>
+  ))}
+
+  {links.length > 0 && (
+    <p class="snps-links">{links.map(([href, label]) => <a href={u(href)}>{label} →</a>)}</p>
+  )}
+</section>
+
+<style is:global>
+  .snps-what { font-size:.9rem; color:var(--ink-2,inherit); max-width:75ch; }
+  .snps-empty { padding:1rem 1.1rem; border:1px dashed var(--rule,rgba(128,128,128,.4)); border-radius:3px; }
+  .snps-count { font-size:.85rem; color:var(--ink-3,#777); margin-top:1.4rem; }
+  .snps-toc summary { cursor:pointer; font-weight:600; font-size:.9rem; }
+  .snps-toc ul { list-style:none; margin:.6rem 0 0; padding:0; columns:22rem; column-gap:2rem; }
+  .snps-toc li { break-inside:avoid; padding:.15rem 0; font-size:.86rem; overflow-wrap:anywhere; }
+  .snps-n { font-size:.78rem; color:var(--ink-3,#777); }
+  .snps-book { margin-top:2.2rem; scroll-margin-top:6rem; }
+  .snps-book h2 { font-size:1.15rem; line-height:1.35; margin:0; max-width:none; overflow-wrap:anywhere; }
+  .snps-book > .snps-n { margin:.2rem 0 .4rem; }
+  .snps-links { display:flex; flex-wrap:wrap; gap:.4rem 1.4rem; margin-top:2rem; }
+</style>

@@ -5,16 +5,16 @@
 
 **One Research tab replaces Evidence and Investigations**, in three groups, plus an optional fourth:
 
-| Group | Core pages (the eight the estate always carried, labels unchanged) | Local, allowed |
+| Group | Core pages (the eight the estate always carried, and Snapshots from 29 November 2026) | Local, allowed |
 |---|---|---|
 | To do | Open Questions, Errands, The work list | |
 | What's new | What Has Been Read, Corrections, What changed | the archive's /whats-new/ as the group page |
-| Sources & method | Sources, Method (and Documents, Gallery where held) | Deep dives (a study of one source, linked from its row on Sources); pages whose registers and places the Record Atlas also carries |
+| Sources & method | Sources, Method, [Snapshots](snapshots.md) (and Documents, Gallery where held) | Deep dives (a study of one source, linked from its row on Sources); pages whose registers and places the Record Atlas also carries |
 | Checks (optional) | | Generated audits of the archive against itself |
 
 ## What the kit now holds
 
-- `data/research-menu.json`: the canon, read by `checknav.py --canon research`. Same eight core pages, same labels; the core pages are
+- `data/research-menu.json`: the canon, read by `checknav.py --canon research`. The eight core pages with their labels, plus Snapshots; the core pages are
   read **in the order of the groups**, and an archive's own pages may stand in the menu (reported as local, not a departure).
   `evidence-menu.json` stays the default until all eight archives have moved.
 - `components/AtlasNote.astro`: the note at the top of a page whose registers and places are also on the Record Atlas.
