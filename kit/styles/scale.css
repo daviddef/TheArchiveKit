@@ -1,0 +1,38 @@
+/* One type scale for every archive: five sizes. (David, 29 November 2026: "consistent texts/fonts".)
+ *
+ *   display   the page title (each archive's own h1 rule)
+ *   heading   --tale-heading   a section heading
+ *   read      --tale-read      running text and the opening paragraph
+ *   small     --tale-small     captions, notes, sources, the line under a title
+ *   label     --tale-label     the small capitals above a thing
+ *
+ * Measured on 367 story pages before this file: 112 different text sizes, with captions and notes alone at
+ * nine sizes between 12.5 and 15.5 px. This file sets the SHARED TEXT CLASSES only. A component's own small
+ * print (a tree box, a map key, a timeline chip) is laid out to its own size and is left alone, as are tables,
+ * navigation, the header, the footer and any inline style.
+ *
+ * Imported by measure.css and storypage.css, so an archive imports nothing. Opt a block out with
+ * data-scale="own". The `:not(#st-own)` outranks the archives' own class rules, which load after this file.
+ * Screen only: print.css sizes paper. */
+:root {
+  --tale-heading: clamp(1.45rem, 3vw, 2rem);
+  --tale-read: 1.1875rem;
+  --tale-small: .9rem;
+  --tale-label: .72rem;
+}
+/* the archives set their phone body text to 17.5px at this width; the reading size follows it */
+@media (max-width: 520px) { :root { --tale-read: 1.09375rem; } }
+
+@media screen {
+  main:not(#st-own) :is(.dek, .cap, figcaption, .note, .small, .foot, .qn, .qw):not(
+    table *, nav *, header *, footer *, svg *, [data-scale="own"], [data-scale="own"] *
+  ) { font-size: var(--tale-small); overflow-wrap: break-word; }
+
+  main:not(#st-own) :is(.lead, .lede, .dek.lead, p.prose:not(.note, .small, .cap)):not(
+    table *, nav *, header *, footer *, svg *, [class*="card"] *, [data-scale="own"], [data-scale="own"] *
+  ) { font-size: var(--tale-read); }
+
+  main:not(#st-own) h2:not([class], table *, nav *, header *, footer *, [class*="card"] *, [data-scale="own"], [data-scale="own"] *) {
+    font-size: var(--tale-heading);
+  }
+}
