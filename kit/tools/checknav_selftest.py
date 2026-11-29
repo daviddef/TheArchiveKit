@@ -151,18 +151,18 @@ def rtree(links, build=None):
 
 expect("the Research canon's core order is to-do, what's new, sources and method",
        [c["key"] for c in RES["core"]] == ["open-questions", "errands", "worklist", "searched", "corrections", "changes",
-                                          "sources", "method"])
+                                          "sources", "method", "snapshots"])
 ra = checknav.audit(rtree(RCORE), RES)
-expect("a Research menu with the eight pages in group order conforms", ra["ok"])
+expect("a Research menu with the nine pages in group order conforms", ra["ok"])
 ra = checknav.audit(rtree(RCORE + [("/documents/", "Documents"), ("/gallery/", "Gallery"),
                                     ("/the-stones/", "The Stones"), ("/audit/", "The Audit")],
                           build=[r for r, _ in RCORE] + ["/documents/", "/gallery/"]), RES)
 expect("deep dives and an archive's own pages are local, allowed, and do not depart", ra["ok"] and len(ra["extras"]) == 2)
 expect("...and local pages still show in the report", "allowed in Research" in checknav.render(ra, RES))
 ra = checknav.audit(rtree(RCORE[:-1], build=[r for r, _ in RCORE]), RES)
-expect("a missing core page in the Research menu still departs", not ra["ok"] and ra["problems"]["unlinked"] == ["method"])
+expect("a missing core page in the Research menu still departs", not ra["ok"] and ra["problems"]["unlinked"] == ["snapshots"])
 ra = checknav.audit(rtree(RCORE[:-1], build=[r for r, _ in RCORE[:-1]]), RES)
-expect("...and one not built at all is absent", not ra["ok"] and ra["problems"]["absent"] == ["method"])
+expect("...and one not built at all is absent", not ra["ok"] and ra["problems"]["absent"] == ["snapshots"])
 swapped = RCORE[:]
 swapped[0], swapped[3] = swapped[3], swapped[0]
 ra = checknav.audit(rtree(swapped), RES)
