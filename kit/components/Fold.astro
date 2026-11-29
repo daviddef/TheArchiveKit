@@ -1,0 +1,22 @@
+---
+/* Detail, folded: the argument, the search notes, the long source. Nothing is deleted from a story page; it goes in
+ * here, where the built page still holds every word (search, deep links and find-in-page reach it). Wrap a run of
+ * folds in <div class="tale-folds">. A link to an anchor inside a fold, and printing, open it. */
+import "../styles/storypage.css";
+const { title, id, open = false } = Astro.props;
+---
+<details class="tale-fold" id={id} open={open}>
+  <summary>{title}</summary>
+  <div class="tale-foldbody"><slot /></div>
+</details>
+<script>
+  const open = (el) => { for (let d = el?.closest("details.tale-fold"); d; d = d.parentElement?.closest("details.tale-fold")) d.open = true; };
+  const fromHash = () => {
+    let el = null;
+    try { el = document.getElementById(decodeURIComponent(location.hash.slice(1).split(":~:")[0])); } catch { return; }
+    if (el) { open(el); el.scrollIntoView(); }
+  };
+  addEventListener("hashchange", fromHash);
+  fromHash();
+  addEventListener("beforeprint", () => document.querySelectorAll("details.tale-fold").forEach((d) => (d.open = true)));
+</script>

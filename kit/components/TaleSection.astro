@@ -1,0 +1,9 @@
+---
+/* One section of a story page: an optional heading and its content. */
+import "../styles/storypage.css";
+const { title, id } = Astro.props;
+---
+<section class="tale-sec" id={id}>
+  {title && <h2>{title}</h2>}
+  <slot />
+</section>

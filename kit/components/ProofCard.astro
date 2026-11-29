@@ -1,0 +1,16 @@
+---
+/* One record a story rests on. Put cards inside <div class="tale-cards">.
+ *
+ *   label   what kind of record
+ *   quote   its words, exactly as read (optional)
+ *   slot    anything said about it, in a <p>
+ *   source  slot="source": where it is, with the archive's own record link. */
+import "../styles/storypage.css";
+const { label, quote } = Astro.props;
+---
+<div class="tale-card">
+  <p class="tale-label">{label}</p>
+  {quote && <blockquote>{quote}</blockquote>}
+  <slot />
+  {Astro.slots.has("source") && <p class="tale-src"><slot name="source" /></p>}
+</div>
