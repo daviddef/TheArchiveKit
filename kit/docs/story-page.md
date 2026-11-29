@@ -38,3 +38,18 @@ components (`styles/storypage.css`); every colour and face is the archive's own.
 
 Flag ids are Flags Atlas flag eras. Ribbon flags are in `data/flags`; add any other with
 `python3 kit/tools/pageflags.py --add "<Record Atlas>/site/public" <id>`. An unknown id stops the build.
+
+## Width and type sizes on every page
+
+`styles/measure.css` (already imported by each archive's layout) now also imports `styles/scale.css`, so these hold on
+every page, not only story pages:
+
+- text and the boxes that carry it (`.note`, `.cap`, `.lead`, `.foot`, `.panel`, captions) run to the page frame, level
+  with the header; tables, cards, grids, pictures and navigation keep their own widths;
+- the shared text classes use the shared sizes: `.dek`, `.cap`, `.note`, `.small`, `.foot`, `figcaption` are small;
+  `.lead`, `.lede` and `p.prose` are the reading size; a section `h2` with no class is the heading size.
+
+Do not give these classes a size or a width in an archive's own stylesheet or in a `style` attribute: the first is
+overridden and the second breaks the scale. To keep a block as it is, put `data-measure="wide"` (width) or
+`data-scale="own"` (size) on it. A key or chip inside a `.small` line must be allowed to wrap (`white-space: nowrap`
+on a long one spills off a phone at the shared size).

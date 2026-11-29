@@ -1,4 +1,5 @@
-/* One text width for every archive: running text fills the page frame, level with the header.
+@import "./scale.css";
+/* One text width for every archive: running text and its boxes fill the page frame, level with the header.
 
    David, 18 November 2026. The audit crawl found the same kind of page reading anywhere from 730 to 1,180 px
    across the eight archives: each archive's stylesheet capped its prose differently (a paragraph at 80ch, a
@@ -6,10 +7,17 @@
    to page. A first version of this file narrowed everything to 72ch; David looked at it and said the text
    should go across the width of the header instead. This is that.
 
-   The rule: a paragraph, list, definition list, quotation, `.prose`, `.dek`, `.lede` or `.sub` is as wide as
-   the frame it sits in (the archive's `.wrap`, 1080px in all eight), and no narrower, whatever an older rule
-   in the archive's own stylesheet says. Tables, cards, grids, maps, figures, captions and navigation keep
-   their own widths, so a card's text is the card's width, as before. Headings are not touched.
+   The rule: a paragraph, list, definition list, quotation, `.prose`, `.dek`, `.lede`, `.lead` or `.sub`, and
+   the boxes that carry text (`.note`, `.cap`, `.foot`, `.qn`, `.qw`, `.panel`, `.xlat`, a figure's caption),
+   is as wide as the frame it sits in (the archive's `.wrap`), and no narrower, whatever an older rule in the
+   archive's own stylesheet says. Tables, cards, grids, maps, pictures and navigation keep their own widths, so
+   a card's text is the card's width, as before. Headings are not touched.
+
+   The boxes and captions were added on 30 November 2026: measured on 367 story pages, `.note` alone stopped at
+   661 of 1,024 px on 136 of them. The `:not(#st-own)` is there to outrank the archives' own class rules, which
+   load after this file; no element has that id.
+
+   The text sizes of the same classes are in scale.css, imported here so that every archive gets both.
 
    - NOT widened: anything inside a table, `.scroll`, `.bleed`, the site header, footer or any nav, a
      component whose class holds "card" or "grid", or `[data-measure="wide"]`.
@@ -22,7 +30,7 @@
 :root { --st-measure: none; }
 
 @media screen {
-  main :is(p, ul, ol, dl, blockquote, .prose, .dek, .lede, .sub):not(
+  main:not(#st-own) :is(p, ul, ol, dl, blockquote, figcaption, .prose, .dek, .lede, .lead, .sub, .note, .cap, .foot, .qn, .qw, .panel, .xlat):not(
     table *, .scroll *, .bleed *, nav *, header *, footer *, [class*="card"] *, [class*="grid"] *, [data-measure="wide"] *
   ) { max-width: var(--st-measure); }
 }

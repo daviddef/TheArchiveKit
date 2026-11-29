@@ -4,18 +4,12 @@
  * --accent, --accent-wash, --ochre, --ochre-ink, --serif, --sans), so each archive keeps its accent and its dark theme.
  * Imported by the components that use it; an archive imports nothing.
  *
- * ONE TYPE SCALE, five sizes. Display (the archive's page title), heading, reading, small, label. Nothing here uses a
+ * ONE TYPE SCALE, five sizes, defined in scale.css. Display (the archive's page title), heading, reading, small, label. Nothing here uses a
  * sixth. ONE WIDTH: everything runs to the edges of the page frame, level with the header (measure.css), including the
  * archive's own .note, .cap and .dek when they sit inside a story page.
  *
  * Class names all begin "tale-" so nothing an archive already styles is touched. */
-:root {
-  --tale-heading: clamp(1.45rem, 3vw, 2rem);
-  --tale-read: 1.1875rem;
-  --tale-small: .9rem;
-  --tale-label: .72rem;
-}
-
+@import "./scale.css";
 .tale { display: flex; flex-direction: column; gap: 2.8rem; padding-block: 2.2rem 2.8rem; min-width: 0; font-size: var(--tale-read); line-height: 1.55; }
 .tale :where(.note, .cap, .dek, .lede, .prose) { max-width: none; }
 
