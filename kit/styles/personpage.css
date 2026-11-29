@@ -16,16 +16,21 @@
    read here. The estate's muted greys measure 3.35 to 3.63 : 1 on their paper
    (Falco's --ink-3 on #fff, measured 13 October 2026), under the 4.5 : 1 that WCAG
    AA asks of body text, so none of them is used for text on this page. */
-.ppage{max-width:60rem}
+/* A person page runs the width of the header, like every other page (David, 18 November and 30 November 2026). It was
+   capped at 60rem, and a story with no photographs still kept an empty second column beside it. */
+.ppage{max-width:none}
 .ppage .phead{margin:0 0 1.4rem}
 .ppage .phead h1{margin:0 0 .2rem;line-height:1.1;overflow-wrap:anywhere}
 .ppage .pqual{margin:.1rem 0 .3rem;font-family:var(--sans,system-ui);font-size:.95rem;color:var(--ink-2,#444)}
 .ppage .plife{margin:.1rem 0 .3rem;font-family:var(--mono,monospace);font-size:.9rem;color:var(--ink-2,#444)}
 .ppage .prel{margin:.4rem 0 0;font-family:var(--sans,system-ui);font-size:.95rem;color:var(--ink-2,#444)}
 .ppage .pplace{margin:.4rem 0 0;font-family:var(--sans,system-ui);font-size:.95rem;color:var(--ink-2,#444)}
-.ppage .pdek{margin:.5rem 0 0;max-width:46rem;color:var(--ink-2,#444)}
-.ppage .pliving{margin:.6rem 0 0;max-width:46rem;padding:.6rem .8rem;border:1px dashed var(--rule,#bbb);
+.ppage .pdek{margin:.5rem 0 0;color:var(--ink-2,#444)}
+.ppage .pliving{margin:.6rem 0 0;padding:.6rem .8rem;border:1px dashed var(--rule,#bbb);
                 border-radius:.3rem;color:var(--ink-2,#444);background:var(--panel,transparent)}
+
+/* text inside a full-width box runs to the box's edge, over any cap an archive puts on paragraphs */
+main .ppage .st-text,main .ppage .st-text :not(img,svg,video,iframe,table),main .ppage .phead > p{max-width:none}
 
 /* sections: one rhythm, so two archives' pages space alike */
 .ppage .psec{margin:0 0 1.8rem}
@@ -78,9 +83,10 @@
 
 /* STORY MODE (ruled 4 November 2026, PERSON-PAGE-SPEC.md section 2a): the story in a main column with the photographs beside it, one column
    on a phone with the photographs first. The sections are drawn by PersonSection; the inside of each is a component's own. */
-.ppage[data-mode="story"] .pcols{display:grid;grid-template-columns:minmax(0,46rem) minmax(15rem,1fr);gap:2.5rem;align-items:start;margin:0 0 1.8rem}
+.ppage[data-mode="story"] .pcols{display:grid;grid-template-columns:minmax(0,1fr);gap:2.5rem;align-items:start;margin:0 0 1.8rem}
+.ppage[data-mode="story"] .pcols:has(> .pcol-side){grid-template-columns:minmax(0,1fr) minmax(15rem,20rem)}
 .ppage[data-mode="story"] .pcols .psec{margin:0}
 @media (max-width:62rem){
-  .ppage[data-mode="story"] .pcols{grid-template-columns:minmax(0,1fr);gap:1.4rem}
+  .ppage[data-mode="story"] .pcols,.ppage[data-mode="story"] .pcols:has(> .pcol-side){grid-template-columns:minmax(0,1fr);gap:1.4rem}
   .ppage[data-mode="story"] .pcol-side{order:-1}
 }
