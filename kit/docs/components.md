@@ -157,7 +157,7 @@ it — but each of these is either waiting for a caller or is dead.
 - **`Shotlist`** (4715 bytes) — What somebody standing in the right place should photograph.
 - **`SiblingArchives`** (6432 bytes) — The ring, as one line of small cards.
 - **`SkipLink`** (1506 bytes) — Skip to the content.
-- **`Snapshots`** (4001 bytes) — The /snapshots/ page, the same in every archive: the record pages behind the readings, book by book.
+- **`Snapshots`** (4097 bytes) — The /snapshots/ page, the same in every archive: the record pages behind the readings, book by book.
 - **`SocialHead`** (5538 bytes) — The head tags that decide what an archive looks like when somebody shares it.
 - **`SourceBlock`** (3777 bytes) — What this page rests on — and a way to actually get there.
 - **`Sources`** (10976 bytes) — What an archive stands on — and, for each source, where to go and check.

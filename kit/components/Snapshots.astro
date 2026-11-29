@@ -67,7 +67,8 @@ const t = totals(rows);
   .snps-toc li { break-inside:avoid; padding:.15rem 0; font-size:.86rem; overflow-wrap:anywhere; }
   .snps-n { font-size:.78rem; color:var(--ink-3,#777); }
   .snps-book { margin-top:2.2rem; scroll-margin-top:6rem; }
-  .snps-book h2 { font-size:1.15rem; line-height:1.35; margin:0; max-width:none; overflow-wrap:anywhere; }
+  /* two classes: a site's own `.blk h2` must not make a book's long name a page title */
+  .snps .snps-book h2 { font-size:1.15rem; line-height:1.35; margin:0; max-width:none; overflow-wrap:anywhere; }
   .snps-book > .snps-n { margin:.2rem 0 .4rem; }
   .snps-links { display:flex; flex-wrap:wrap; gap:.4rem 1.4rem; margin-top:2rem; }
 </style>
