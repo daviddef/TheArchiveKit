@@ -54,7 +54,7 @@
   "components/PersonPage.astro": "a12e22630c54bddf1e6abe0c7f39252325eac9e851fc7709c1b7602d9fdee426",
   "components/PersonRootsViews.astro": "b61a6d022aa6e368c97274d0fbd147bc317e8bf66a151389f6f42f969bdcc17a",
   "components/PersonSection.astro": "763beb35e80c079b2f4d29a95913fd9c99665f42d2ecc9cd41aa374fd72ed493",
-  "components/PersonStory.astro": "07a3eca9b98f17263a443f29b908d1dc5e7eae9b273651c11b2264d667645474",
+  "components/PersonStory.astro": "c9ca3fa752cd4cbd5e512180fbbf3ead818e60cb610e78db7f126e24951fe44e",
   "components/PersonTree.astro": "157d6ba8700c43e66c45cdddddf5ea99f36396b6f66ca38ce52204433fb4fc6c",
   "components/PersonWorldAround.astro": "27ec9bb4ec68b31313d87213496097ad4d67dc79f16166e0c0a7b4388d496d60",
   "components/PlacePage.astro": "3fa7782a4859a13c028b2ecd34dd824719b95dba6c45501aad6c549279a9d6ba",
