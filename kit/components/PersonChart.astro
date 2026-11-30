@@ -95,7 +95,7 @@ import "../styles/ours.css";
 import { directMap } from "../lib/directline.js";
 import PersonTree from "./PersonTree.astro";
 import PS from "../data/public-sources.json";
-import { readSource, SOURCES, lifespan, isLiving, displayName, splitQualifier, publishedRelations, chartEmptyReason, EMPTY_TEXT } from "../lib/person.js";
+import { readSource, SOURCES, lifespan, isLiving, displayName, splitQualifier, livingName, publishedRelations, chartEmptyReason, EMPTY_TEXT } from "../lib/person.js";
 
 const {
   person = {}, nameHref = null, edgeLevel = true, emptyWhy = null, emptyText = null,
@@ -147,10 +147,11 @@ const siblings = (rel.siblings || []).map((r) => row(r, { small: true }));
    may print of each (a living one keeps a name and a relationship, never a date) */
 const dropped = (rel.dropped || []).map((r) => (isLiving(r, rule) ? { ...r, born: undefined, died: undefined, dates: undefined } : r));
 
+const selfName = splitQualifier(displayName(person.name, { style: nameStyle })).name;
 const self = {
   /* the qualifier («m. Alejandro LERENA the younger, 1854») tells two women of one name
      apart and belongs under the heading; in a 15rem node it is a paragraph */
-  name: splitQualifier(displayName(person.name, { style: nameStyle })).name,
+  name: selfLiving ? livingName(selfName) : selfName,
   dates: selfLiving ? "" : lifespan(person.born, person.died),
   gen: !selfLiving && person.gen ? (/^\d+$/.test(String(person.gen)) ? `generation ${person.gen}` : String(person.gen)) : "",
   note: selfLiving ? "living" : (person.line ? "direct line" : ""),
