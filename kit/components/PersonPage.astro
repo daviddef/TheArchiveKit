@@ -90,7 +90,7 @@ import "../styles/ours.css";
 import OursBand from "./OursBand.astro";
 import PersonSection from "./PersonSection.astro";
 import PS from "../data/public-sources.json";
-import { isLiving, isHeldOut, displayName, splitQualifier, lifespan, stubReason, livingPlace, LIVING_SENTENCE } from "../lib/person.js";
+import { isLiving, isHeldOut, displayName, splitQualifier, livingName, lifespan, stubReason, livingPlace, LIVING_SENTENCE } from "../lib/person.js";
 
 const {
   person = {}, nameHref = null, peopleHref = "/people/", registerHref = null, stubNote = "", lede = person.lede || "",
@@ -103,6 +103,7 @@ if (isHeldOut(person, { ...rule, heldIds })) {
 }
 const living = isLiving(person, rule);
 const nm = splitQualifier(displayName(person.name, { style: nameStyle }));
+if (living) nm.name = livingName(nm.name);
 const life = living ? "" : lifespan(person.born, person.died, { years: false });
 const place = living ? livingPlace(person) : { text: "", refused: false };
 const stub = living ? null : stubReason(person);

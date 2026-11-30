@@ -198,6 +198,16 @@ eq("asRecorded keeps capitals (decision 4 option)", L.displayName("Severa FERNAN
 eq("an initial is not lower-cased", L.displayName("J. SMITH"), "J. Smith");
 eq("qualifier leaves the h1", L.splitQualifier("Severa FERNANDEZ (m. Alejandro LERENA the younger, 1854)"), { name: "Severa FERNANDEZ", qualifier: "m. Alejandro LERENA the younger, 1854" });
 eq("no qualifier", L.splitQualifier("Maria Rosa"), { name: "Maria Rosa", qualifier: "" });
+eq("two bracketed parts: only the closing one leaves", L.splitQualifier("Anna Rossi (de Verdi) (1864–1936?)"), { name: "Anna Rossi (de Verdi)", qualifier: "1864–1936?" });
+eq("a bracket inside the name stays in it", L.splitQualifier("Ivan (Giovanni) Horvat (1904–1986)"), { name: "Ivan (Giovanni) Horvat", qualifier: "1904–1986" });
+eq("words between the two parts stay with the name", L.splitQualifier("Maria Rossi (de Verdi), wife of Carlo (1828–1880)"), { name: "Maria Rossi (de Verdi), wife of Carlo", qualifier: "1828–1880" });
+eq("nested brackets stay together", L.splitQualifier("Maria Rosa (m. Carlo (Karl) Verdi)"), { name: "Maria Rosa", qualifier: "m. Carlo (Karl) Verdi" });
+eq("a bracket that does not close the string is not split", L.splitQualifier("Ivan (Giovanni) Horvat"), { name: "Ivan (Giovanni) Horvat", qualifier: "" });
+eq("an unmatched closing bracket is not split", L.splitQualifier("Maria Rosa 1864)"), { name: "Maria Rosa 1864)", qualifier: "" });
+eq("a name that is only a bracket is not emptied", L.splitQualifier("(unnamed)"), { name: "(unnamed)", qualifier: "" });
+eq("a bracketed numeral keeps its capitals", L.displayName("Maria Rosa (II)"), "Maria Rosa (II)");
+eq("a living heading keeps no bracket with a year", L.livingName("Maria Rosa (b. 1990) (de Verdi)"), "Maria Rosa (de Verdi)");
+eq("a living heading drops a nested year too", L.livingName("Maria Rosa (m. Carlo (1990))"), "Maria Rosa");
 
 /* stubs and empty charts */
 eq("name-only is a stub", L.stubReason({ name: "x", events: [], sources: [], relations: {} }), "name-only");

@@ -392,11 +392,35 @@ const PARTICLE = new Set(["de","di","da","del","della","dei","degli","van","von"
 /* «Severa FERNANDEZ (m. Alejandro LERENA the younger, 1854)» →
    { name: "Severa FERNANDEZ", qualifier: "m. Alejandro LERENA the younger, 1854" }
    The qualifier tells two women of one name apart and belongs in a line under
-   the heading, not inside the h1 where a search result truncates it. */
+   the heading, not inside the h1 where a search result truncates it.
+   Brackets are MATCHED: the qualifier is the one bracketed part that closes the string, found from its own opening bracket, and everything
+   before it stays in the name. «Anna Rossi (de Verdi) (1864–1936)» → «Anna Rossi (de Verdi)» + «1864–1936». The earlier pattern cut at
+   the first «(» and the last «)», and printed «de Verdi) (1864–1936» under the name. A string that does not end in a matched pair, or that
+   has nothing before it, is not split. */
 export function splitQualifier(full) {
   const s = String(full ?? "").trim();
-  const m = /^(.*?)\s*\((.+)\)\s*$/.exec(s);
-  return m ? { name: m[1].trim(), qualifier: m[2].trim() } : { name: s, qualifier: "" };
+  const whole = { name: s, qualifier: "" };
+  if (!s.endsWith(")")) return whole;
+  let depth = 0;
+  for (let i = s.length - 1; i >= 0; i--) {
+    if (s[i] === ")") depth++;
+    else if (s[i] === "(" && --depth === 0) {
+      const name = s.slice(0, i).trim(), qualifier = s.slice(i + 1, -1).trim();
+      return name && qualifier ? { name, qualifier } : whole;
+    }
+  }
+  return whole;
+}
+/* A LIVING person's heading: the name from splitQualifier, less any bracketed part still in it that holds a digit. The qualifier is dropped for
+   the living because it can hold a spouse and a year; with two bracketed parts the first stays in the name, and must not bring a year with it. */
+export function livingName(name) {
+  let out = "", group = "", depth = 0;
+  for (const c of String(name ?? "")) {
+    if (c === "(") depth++;
+    if (depth > 0) group += c; else out += c;
+    if (c === ")" && depth > 0 && --depth === 0) { out = /\d/.test(group) ? out.replace(/\s+$/, "") : out + group; group = ""; }
+  }
+  return (out + (/\d/.test(group) ? "" : group)).trim();   // a group never closed is kept only if it holds no digit
 }
 
 /* style "asRecorded" keeps every letter as the archive holds it; "titleCase"
@@ -411,6 +435,7 @@ export function displayName(name, { style = "titleCase", exceptions = {} } = {})
   return s.split(/(\s+)/).map((tok, i, all) => {
     if (/^\s+$/.test(tok) || !tok) return tok;
     if (exceptions[tok]) return exceptions[tok];
+    if (/^\([IVX]+\)[,.;]?$/.test(tok)) return tok;                                  // «(II)» tells two of one name apart: a numeral, not a shouted word
     const letters = tok.replace(/[^A-Za-zÀ-ÖØ-öø-ÿĀ-ž]/g, "");
     if (letters.length < 2 || letters !== letters.toUpperCase()) return tok;         // already mixed case, or an initial
     const lower = tok.toLowerCase();
@@ -479,12 +504,13 @@ export const LIVING_SENTENCE = `A living person (${LIVING_YEARS} or younger, wit
 export function personMeta(p, { style = "titleCase", exceptions = {}, siteName = "", ...opts } = {}) {
   const nm = splitQualifier(displayName(p?.name, { style, exceptions }));
   const living = isLiving(p, opts);
+  const name = living ? livingName(nm.name) : nm.name;
   const life = living ? "" : lifespan(p?.born, p?.died);
   const suffix = siteName ? ` — ${siteName}` : "";
   return {
-    name: nm.name, qualifier: living ? "" : nm.qualifier, living,
-    title: nm.name + (life ? `, ${life}` : "") + suffix,
-    description: living ? LIVING_SENTENCE : (p?.lede || [life, nm.qualifier].filter(Boolean).join(" · ") || nm.name),
+    name, qualifier: living ? "" : nm.qualifier, living,
+    title: name + (life ? `, ${life}` : "") + suffix,
+    description: living ? LIVING_SENTENCE : (p?.lede || [life, nm.qualifier].filter(Boolean).join(" · ") || name),
     noindex: living,
     about: living ? null : personAbout(p, opts),
   };
