@@ -19,12 +19,9 @@ const strip = (s) => String(s || "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/(?
 
 /* One plain sentence: the first bold lead of the note ("Generation 7 of the direct line — David's father."),
    else «rel», else nothing. Never cut mid-sentence: it is either the whole lead or it is absent. */
-/* the text after a bold lead carries its sentence on: a comma, a colon or a small letter */
-const runsOn = (rest) => /^\s*(?:[,;:)]|\p{Ll})/u.test(rest);
-
 export function ledeOf(r) {
-  const note = String(r.note || ""), m = note.match(/^\s*\*\*(.+?)\*\*/);
-  if (m && !runsOn(note.slice(m[0].length))) return strip(m[1]).replace(/[.\s]+$/, "") + ".";
+  const m = String(r.note || "").match(/^\s*\*\*(.+?)\*\*/);
+  if (m) return strip(m[1]).replace(/[.\s]+$/, "") + ".";
   return r.rel ? r.rel[0].toUpperCase() + r.rel.slice(1) + "." : "";
 }
 
@@ -61,6 +58,10 @@ export function journeyOf(r, atlasPlaces = [], gradeWords = {}) {
   });
 }
 
+/* True when the text after a bold lead carries its sentence on (a comma, a colon or a small letter): drawn as a heading, the lead would be cut
+   out of the middle of its sentence. This is about drawing only: chaptersOf and storyOf still file the chapter by its title. */
+export const runsOn = (body) => /^\s*(?:[,;:)]|\p{Ll})/u.test(String(body || ""));
+
 /* The note, cut into chapters at every bold lead that opens a paragraph or a sentence. A chapter is {title, body};
    the grade word (*lore*, *doc*, *inf*) the author wrote at the end of a chapter is lifted into `grade`. A note with
    no bold lead is one chapter with no title. */
@@ -77,16 +78,14 @@ export function chaptersOf(note, lede = "") {
     let title = strip(h.lead).replace(/[.\s]+$/, "");
     // a lead that is a whole sentence (ends in a full stop) is the first line of the body, not a label
     const whole = /[.!?]\s*\*\*$/.test(t.slice(h.at, h.end)) && title.split(" ").length > 6;
-    // a lead the sentence runs on from («**…BEHIND A PAYWALL**, so its …») is not a heading: cutting it there left a paragraph that opened on a comma
-    if (whole || runsOn(body)) { body = ("**" + h.lead + "**" + (/^[,;:)]/.test(body) ? "" : " ") + body).trim(); title = ""; }
+    if (whole) { body = ("**" + h.lead + "** " + body).trim(); title = ""; }
     out.push({ title, body, grade: gradeIn(body) });
   });
   const pre = t.slice(0, hits[0].at).trim();
   if (pre) out.unshift({ title: "", body: pre, grade: gradeIn(pre) });
   // the lede already said the first lead; say it once
   const stem = lede.replace(/[.\s]+$/, "");
-  if (stem && out[0] && !out[0].title && strip(out[0].body).startsWith(stem) && !runsOn(out[0].body.replace(/^\*\*.+?\*\*/, "")))
-    out[0].body = out[0].body.replace(/^\*\*.+?\*\*\s*/, "").trim();
+  if (stem && out[0] && !out[0].title && strip(out[0].body).startsWith(stem)) out[0].body = out[0].body.replace(/^\*\*.+?\*\*\s*/, "").trim();
   out.forEach((c) => { c.body = c.body.replace(/^[—–-]\s*/, "").trim(); });
   return out.filter((c) => c.title || c.body);
 }

@@ -83,12 +83,13 @@ eq("a stop with no year is a gap", S.gapsOf([{ kind: "Born", name: "A" }, { kind
 eq("the pointer to where to look uses the shared anchor", S.gapsOf([{ kind: "Born", name: "A" }, { kind: "Moved", name: "B", year: null }], [], "/person/x/").includes("(/person/x/#where)"), true);
 eq("no pointer to #where when the page has no such section", S.gapsOf([{ kind: "Born", name: "A" }, { kind: "Moved", name: "B" }], [], null).includes("#where"), false);
 
-/* a heading is never cut out of the middle of a sentence */
-eq("a lead the sentence runs on from stays in the text", S.chaptersOf("**The stone is behind a paywall**, so it is unread."), [{ title: "", body: "**The stone is behind a paywall**, so it is unread.", grade: null }]);
-eq("a label followed by a small letter stays in the text too", S.chaptersOf("**What he was:** he took membership.")[0], { title: "", body: "**What he was:** he took membership.", grade: null });
-eq("nor is it lifted out as the opening line of the page", S.ledeOf({ note: "**The stone is behind a paywall**, so it is unread.", rel: "" }), "");
-eq("nor cut from the text when an opening line names it", S.chaptersOf("**Tree only:** the name is the tree's word.", "Tree only:.")[0].body, "**Tree only:** the name is the tree's word.");
-eq("a lead followed by a new sentence is still a heading", S.chaptersOf("**Born** At Senj.")[0].title, "Born");
+/* a heading is never drawn cut out of the middle of a sentence; the chapter itself is filed as before */
+eq("a comma, a colon or a small letter carries the sentence on", [", so it is unread.", ": the rest", "he took membership.", "  ; and so"].map(S.runsOn), [true, true, true, true]);
+eq("a capital, a quotation, a number or nothing does not", ["At Senj.", "«Nadalina»", "1796, at Senj", "", undefined].map(S.runsOn), [false, false, false, false, false]);
+const cut = S.chaptersOf("**Born**, as the register says, at Senj.");
+eq("a lead the sentence runs on from is still the chapter's title", [cut[0].title, cut[0].body], ["Born", ", as the register says, at Senj."]);
+eq("and the chapter stays where its title puts it", S.storyOf(cut, null, [], { b: 1900 }, []).map((s) => s.key), ["origin", "birth"]);
+eq("and its words still open the page", S.ledeOf({ note: "**Born**, as the register says.", rel: "" }), "Born.");
 
 /* the timeline */
 const ch = S.chaptersOf("**Born.** At Senj. *doc*\n\n**Crossing, 1970.** To Harare. *lore*\n\n**Died.** In Brisbane.");

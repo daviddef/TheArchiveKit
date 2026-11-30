@@ -3,7 +3,7 @@
    behind), the people of a stage as small linked cards, the researcher's chapters as cards under it, and the notes about the record itself
    last and quiet. A chapter longer than ~140 words keeps its first paragraph open and folds the rest behind «Read on». Bodies are markdown
    rendered by the archive's own md(); nothing is rewritten here. The stages come from storyOf() in lib/personstory.js. */
-import { wordsIn } from "../lib/personstory.js";
+import { wordsIn, runsOn } from "../lib/personstory.js";
 import EvTag from "./PersonEvTag.astro";
 const { stages = [], md = (s) => s, gradeSay = {}, u = (p) => p } = Astro.props;
 const FOLD = 140;
@@ -105,13 +105,16 @@ const split = (body, keep = false) => {
               </div>
             ) : null}
             {s.cards.map((c) => {
-              const [head, rest] = split(c.body, c.gap);
+              /* «**The stone is behind a paywall**, so …» is one sentence: it is drawn as one, with no heading cut out of it */
+              const joined = Boolean(c.title) && !c.gap && runsOn(c.body);
+              const title = joined ? "" : c.title;
+              const [head, rest] = split(joined ? `**${c.title}**${/^\s*[,;:)]/.test(c.body) ? "" : " "}${c.body}` : c.body, c.gap);
               return (
                 <article class={`st-card${c.gap ? " st-gap-card" : ""}${c.reg ? " st-reg-card" : ""}`}>
                   {c.reg ? <span class="st-reg">Read from the register</span> : null}
-                  {(c.title || c.grade) ? (
+                  {(title || c.grade) ? (
                     <div class="st-top">
-                      {c.title ? <h4 class="st-t">{c.title}</h4> : null}
+                      {title ? <h4 class="st-t">{title}</h4> : null}
                       {c.grade ? <span class={`st-grade g-${c.grade}`}>{gradeSay[c.grade] || c.grade}</span> : null}
                     </div>
                   ) : null}
