@@ -80,7 +80,7 @@
   "components/Snapshots.astro": "49e01e649dc67217fa8db7b10febc4ed69d4b264247d466e2a7b07afc3cc37fa",
   "components/SocialHead.astro": "32f9d11e421c9614eea06652e9749ca009fbd87557b963b351427817a27c77e7",
   "components/SourceBlock.astro": "8dcb270a65c9e5478f8f87b421cc2edcb371407baecf98db574bd6aea2e4adc7",
-  "components/Sources.astro": "7e8af8dc7b316b67d3a1eb28dca72b558d7286fc3cc6a030d6ef10fe416687e3",
+  "components/Sources.astro": "c3ce8bfa7ce6b7db438dbf43071dcb5f77c50c8c5512bde189cd209f23e0e6ce",
   "components/SovereigntyTimeline.astro": "a84431debab9019cf4b0d84d523f7fb661d28ca1577df201b85ff6ae704091dc",
   "components/Spine.astro": "6dfd050000484742b0fcddfcbd1d6f2e76c493bd6b010bfd21744e0c3f2d2795",
   "components/StoryBook.astro": "d8bed0b772fb174ac1f09e7725dc90805cf6bfaf92cb207c476c9dbbf8395c95",
