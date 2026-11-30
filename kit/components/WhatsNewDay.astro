@@ -31,7 +31,7 @@ const SHOW = 10;
 const hrefOf = (e) => e.ext || (e.story ? u(e.story) : u(e.href || logHref));
 const isExt = (e) => !!e.ext;
 ---
-<li class="wn-day" id={"d" + d.key}>
+<li class="wn-day" id={"d" + d.key} data-date={d.iso}>
   <time class="wn-when" datetime={d.key} title={long}>
     {d.exact && <b>{part(d.iso, { day: "numeric" })}</b>}
     <span>{part(d.iso, { month: "short" })}</span>
