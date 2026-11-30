@@ -41,7 +41,7 @@ Only `record`, `register` and `own` carry `data-cite`, so only they count for th
 
 A records row flagged `living` or `hold` (by its key, id, address or any identifier in the address); text already inside a link; `<h1>`,
 navigation, buttons, code, and anything inside `data-no-sourcelink` or `data-cite-exempt`; a second mention of the same address in one
-paragraph.
+paragraph. A printed address is left as text when it is signed for a limited time (it stops working) or is cut off inside a bracket.
 
 ## `source-links.json`
 

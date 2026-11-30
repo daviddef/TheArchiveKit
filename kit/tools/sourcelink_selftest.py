@@ -61,6 +61,11 @@ check("a title with no address", "<p>Town Magazine, May</p>", [], ["Town Magazin
 check("identifiers", "<p>ark 3:1:3QS7-L99C-G3FD, film 004098791, nla.news-article123</p>",
       [("record", "3:1:3QS7-L99C-G3FD"), ("register", "film 004098791"), ("record", "nla.news-article123")])
 check("a printed address, not its full stop", "<p>See https://example.org/a/b.</p>", [("link", "https://example.org/a/b")])
+check("a bracket inside an address is part of it", "<p>https://example.org/Name_(1582-1670) and so on</p>", [("link", "https://example.org/Name_(1582-1670)")])
+check("a bracket around an address is not", "<p>(see https://example.org/Name_(a)) (https://example.org/c)</p>",
+      [("link", "https://example.org/Name_(a)"), ("link", "https://example.org/c")])
+check("an address with a bracket never closed is only part of one", "<p>https://example.org/Name_(1582</p>", [])
+check("a signed download address stays text", "<p>https://example.org/f.pdf?Expires=1&amp;Signature=abc https://example.org/g.pdf?%s__</p>" % ("x" * 60), [])
 out = check("entities keep their place", "<p>Lady&#39;s Newspaper &amp; PROB&nbsp;11/1/2</p>", [("search", "Lady's Newspaper"), ("record", "PROB 11/1/2")])
 if "Lady&#39;s Newspaper</a> &amp; <a" not in out or "PROB&nbsp;11/1/2</a>" not in out:
     fails.append("entities: the page's own text was rewritten")
