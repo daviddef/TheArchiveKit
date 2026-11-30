@@ -436,7 +436,7 @@
   "tools/personlooked_logic.mjs": "e09be75fa5145ad1928660c3f17d19061c9505f63233868a552c6ea565d51654",
   "tools/personstory_logic.mjs": "7cf540b10a2bf70c3541d0d8ad2c710103a3cbb423c606985f04f758173cfba7",
   "tools/placeflags.py": "ce2fa3e156d651071db0a9e4f00e5e57353bc768092aacefbe27efa49de520a2",
-  "tools/pulse_logic.mjs": "32b58f74de97974196fa4c9084dfbe67c3a1751d89f9d5b2903b2d688e949ed9",
+  "tools/pulse_logic.mjs": "ba330332b20062a9bb8c24ea5db07eb6a25203ab07a8eecff3984c53ea67193e",
   "tools/readacross.py": "6ec0fc7953469de86d1fb406a5312e62e72e10bb726fbd558a750e13015e16cd",
   "tools/rec_logic.mjs": "0a7bac50a24f129e4c8816d9c3fe39ad3e69450d9ced08031d38b253d9cac8c6",
   "tools/receipts_logic.mjs": "b6030ac87ff792d6a98794990f9fc69fb08c8717b9292423ae86b95e546884c2",
