@@ -36,15 +36,17 @@ const { tries = [] } = Astro.props;
   .scount{padding:10px 20px 4px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
   .stry{font:inherit;font-style:italic;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:transparent}
   .stry:hover{text-decoration-color:var(--accent)}
-  .sr{display:grid;grid-template-columns:78px minmax(0,1fr);gap:2px 12px;align-items:baseline;padding:9px 20px;text-decoration:none;color:var(--ink);border-top:1px solid var(--rule)}
-  .scount+.sr{border-top:0}
-  .sr:hover,.sr.on{background:var(--accent-wash)}
-  .sr .sk{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);text-align:right}
-  .sr b{font-family:var(--serif);font-size:16.5px;font-weight:600;line-height:1.35}
-  .sr .ss{grid-column:2;font-size:12.5px;color:var(--ink-3);line-height:1.35}
+  /* One result row. Its names start `sdlg-` so that no page's own classes can pick them up: until 1 December 2026 the row was `.sr`,
+     which Sources.astro also used for the box around its list, and every /sources/ page was laid out in this row's 78px column. */
+  .sdlg-hit{display:grid;grid-template-columns:78px minmax(0,1fr);gap:2px 12px;align-items:baseline;padding:9px 20px;text-decoration:none;color:var(--ink);border-top:1px solid var(--rule)}
+  .scount+.sdlg-hit{border-top:0}
+  .sdlg-hit:hover,.sdlg-hit.on{background:var(--accent-wash)}
+  .sdlg-hit .sdlg-hit-k{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);text-align:right}
+  .sdlg-hit b{font-family:var(--serif);font-size:16.5px;font-weight:600;line-height:1.35}
+  .sdlg-hit .sdlg-hit-s{grid-column:2;font-size:12.5px;color:var(--ink-3);line-height:1.35}
   .sall{margin:0;padding:13px 20px;border-top:1px solid var(--rule);font-family:var(--serif);font-size:16.5px}
   .sall a{color:var(--accent)}
-  @media (max-width:560px){.sr{grid-template-columns:1fr}.sr .sk{text-align:left}.sr .ss{grid-column:1}.sdlg{padding-top:8vh}}
+  @media (max-width:560px){.sdlg-hit{grid-template-columns:1fr}.sdlg-hit .sdlg-hit-k{text-align:left}.sdlg-hit .sdlg-hit-s{grid-column:1}.sdlg{padding-top:8vh}}
   @media print{.pulse,.sdlg{display:none!important}}
 </style>
 <script is:inline define:vars={{ BASE: u("/") }}>
@@ -72,7 +74,7 @@ const { tries = [] } = Astro.props;
       dlg.hidden = true; document.documentElement.style.overflow = "";
       if (opener && opener.focus) opener.focus();
     }
-    function links() { return [].slice.call(res.querySelectorAll("a.sr")); }
+    function links() { return [].slice.call(res.querySelectorAll("a.sdlg-hit")); }
     function mark(n) {
       var a = links(); if (!a.length) return;
       act = (n + a.length) % a.length;
@@ -100,7 +102,7 @@ const { tries = [] } = Astro.props;
         var html = '<p class="scount">' + hits.length.toLocaleString() + (hits.length === 1 ? " result" : " results") + (hits.length > SHOW ? ", the first " + SHOW : "") + "</p>";
         hits.slice(0, SHOW).forEach(function (h) {
           var r = h[1];
-          html += '<a class="sr" role="option" href="' + root + esc(r.h) + '"><span class="sk">' + esc(r.k) + "</span><b>" + esc(r.t) + "</b>" + (r.s ? '<span class="ss">' + esc(r.s) + "</span>" : "") + "</a>";
+          html += '<a class="sdlg-hit" role="option" href="' + root + esc(r.h) + '"><span class="sdlg-hit-k">' + esc(r.k) + "</span><b>" + esc(r.t) + "</b>" + (r.s ? '<span class="sdlg-hit-s">' + esc(r.s) + "</span>" : "") + "</a>";
         });
         res.innerHTML = html; mark(0);
       });

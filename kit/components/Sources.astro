@@ -103,7 +103,7 @@ const reachable = rows.filter((r) => /^https?:/.test(r.url || "")).length;
     ))}
   </div>
 )}
-<div class="sr" data-reachable={reachable} data-total={rows.length}>
+<div class="sr-list" data-reachable={reachable} data-total={rows.length}>
   {groups.map((g) => (
     <section class="sr-g" data-g={g.label}>
       {g.label && (
@@ -185,7 +185,7 @@ const reachable = rows.filter((r) => /^https?:/.test(r.url || "")).length;
   .sr-note { text-transform: none; letter-spacing: 0; font-weight: 400; }
   .sr-row { border-top: 1px solid var(--rule); padding: 1.1rem 0 .5rem; }
   .sr-g .sr-row:first-of-type { border-top: 0; padding-top: .1rem; }
-  .sr-t { margin: 0 0 .3rem; font-size: 1.12rem; font-family: var(--serif); font-weight: 600; }
+  .sr-t { margin: 0 0 .3rem; font-size: 1.12rem; font-family: var(--serif); font-weight: 600; overflow-wrap: anywhere; }
   .sr-tag {
     margin-left: .55rem; font-family: var(--sans); font-size:11px; font-weight: 600;
     letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3);
@@ -196,7 +196,8 @@ const reachable = rows.filter((r) => /^https?:/.test(r.url || "")).length;
     display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; margin: 0 0 .6rem;
     font-size: 13.5px; color: var(--ink-3);
   }
-  .sr-meta .mono { font-size: 12.5px; }
+  /* A long bare address may break anywhere: an archive's own `.mono` rule must not let it widen a phone screen. */
+  .sr-meta .mono { min-width: 0; overflow-wrap: anywhere; font-size: 12.5px; }
   .sr-kind { font-style: italic; }
   .sr-w, .sr-c { margin: 0 0 .55rem; }
   .sr-c { color: var(--ink-2); }
