@@ -62,8 +62,11 @@ TITLES = {"record": "Opens the record", "register": "Opens the register or film 
 LEADS = {"the", "a", "an", "and", "also", "as", "at", "both", "but", "by", "from", "in", "its", "of", "on", "or", "see", "so", "that", "this",
          "then", "to", "his", "her", "their", "same", "when", "where", "with", "while", "no", "not", "one", "only", "read"}
 LEAD = re.compile(r"(?<![^\W_])([A-Z\u00c0-\u017d][\w'\-]*) $")
-# a printed address that is not worth following: a visitor counter, or one that carries a search session and has since expired
-NOT_LINKABLE = re.compile(r"goatcounter\.com|googletagmanager|google-analytics|national\.archsrch\.gov\.za/sm300cv/smws/sm30ddf0\?", re.I)
+# a printed address that is not worth following: a visitor counter, one that carries a search session, or a signed download address, which
+# stops working within hours or days of being copied
+NOT_LINKABLE = re.compile(r"goatcounter\.com|googletagmanager|google-analytics|national\.archsrch\.gov\.za/sm300cv/smws/sm30ddf0\?"
+                          r"|[?&](?:Signature|Key-Pair-Id|X-Amz-Signature)=|\?[^=&\s]{40,}__$", re.I)
+CUT_SHORT = re.compile(r"[^\s<>\"'«»|()]*\(")      # a bracket opened inside an address and never closed: what is printed is only part of it
 FRONT = re.compile(r"^https?://[^/]+/?(?:[?#].*)?$|/search(?:-newspapers)?/?(?:[?#].*)?$|/search/results|[?&](?:q|_q|search|query|surname)=", re.I)
 
 WAYPOINT = re.compile(r"(?<![\w:/=-])[0-9A-Z]{4}-[0-9A-Z]{3}(?![\w-])")
@@ -71,7 +74,8 @@ HELD = re.compile(r"""https://(?:www\.)?familysearch\.org/ark:/61903/3:1:(?P<ima
 
 # identifiers that resolve by themselves: (pattern, address, grade)
 BUILTIN = [
-    (re.compile(r"https?://[^\s<>\"'«»|]+[^\s<>\"'«»|.,;:!?)\]}…]"), "{0}", "link"),
+    # a bracket belongs to the address only when it opens inside it: «(see https://…/a)» ends at the a, «…/Name_(1582-1670)» keeps both
+    (re.compile(r"https?://(?:\([^\s<>\"'«»|()]*\)|[^\s<>\"'«»|()])*(?:\([^\s<>\"'«»|()]*\)|[^\s<>\"'«»|.,;:!?()\]}…])"), "{0}", "link"),
     (re.compile(r"(?<![\w:/-])(?:ark:/61903/)?(?P<id>[13]:[12]:[0-9A-Z]{3,5}(?:-[0-9A-Z]{1,5}){1,3})(?![\w-])"),
      "https://www.familysearch.org/ark:/61903/{id}", "record"),
     (re.compile(r"(?<![\w/-])(?P<id>an_ua\d{4,})(?![\w-])"), "https://antenati.cultura.gov.it/ark:/12657/{id}", "register"),
@@ -295,7 +299,7 @@ class Rules:
             if "id" in d:
                 d["id9"] = d["id"].zfill(9)
             url = tpl.format(m.group(0), **d)
-            if NOT_LINKABLE.search(url):
+            if NOT_LINKABLE.search(url) or (grade == "link" and CUT_SHORT.match(m.string, m.end())):
                 return False
             return (url, grade_of(url, None, None if grade == "record" else grade), None)
         return run
