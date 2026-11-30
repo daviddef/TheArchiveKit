@@ -14,7 +14,8 @@ const split = (body, keep = false) => {
   if (keep || wordsIn(body) <= FOLD) return [body, ""];
   const parts = String(body).split(/\n\n+/);
   if (parts.length > 1) return [parts[0], parts.slice(1).join("\n\n")];
-  const sentences = String(body).split(/(?<=[.!?»”])\s+(?=[A-Z«“*])/);
+  /* the stop after an initial or a short title («D. Giuseppe», «St. Mary») ends no sentence, so the fold never falls there */
+  const sentences = String(body).split(/(?<!(?<![\p{L}\p{N}])(?:\p{Lu}|Dr|Mr|Mrs|St|Fr|Rev|No|Vol|Fol|Jr|Sr)\.)(?<=[.!?»”])\s+(?=[A-Z«“*])/u);
   let head = "", i = 0;
   while (i < sentences.length && wordsIn(head) < 70) head += (head ? " " : "") + sentences[i++];
   return [head, sentences.slice(i).join(" ")];
@@ -108,7 +109,9 @@ const split = (body, keep = false) => {
               /* «**The stone is behind a paywall**, so …» is one sentence: it is drawn as one, with no heading cut out of it */
               const joined = Boolean(c.title) && !c.gap && runsOn(c.body);
               const title = joined ? "" : c.title;
-              const [head, rest] = split(joined ? `**${c.title}**${/^\s*[,;:)]/.test(c.body) ? "" : " "}${c.body}` : c.body, c.gap);
+              /* the fold is decided on the body alone, so a lead joined to it never moves the «Read on» */
+              const [first, rest] = split(c.body, c.gap);
+              const head = joined ? `**${c.title}**${/^\s*[,;:)]/.test(c.body) ? "" : " "}${first}` : first;
               return (
                 <article class={`st-card${c.gap ? " st-gap-card" : ""}${c.reg ? " st-reg-card" : ""}`}>
                   {c.reg ? <span class="st-reg">Read from the register</span> : null}
