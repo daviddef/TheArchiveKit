@@ -58,12 +58,12 @@ export function journeyOf(r, atlasPlaces = [], gradeWords = {}) {
   });
 }
 
-/* True when the text after a bold lead carries its sentence on (a comma, a colon or a small letter, in italics or not): drawn as a heading, the
+/* True when the text after a bold lead carries its sentence on (a comma, a colon or a small letter, in italics or not, on a link or not): drawn as a heading, the
    lead would be cut out of the middle of its sentence. A grade word (*doc*) is not a continuation. This is about drawing only: chaptersOf and
    storyOf still file the chapter by its title. */
 export const runsOn = (body) => {
   const t = String(body || "").trimStart();
-  return !/^[*_]+(?:lore|doc|inf|tree)\b/i.test(t) && /^(?:[,;:)]|[*_]{0,3}\p{Ll})/u.test(t);
+  return !/^[*_]+(?:lore|doc|inf|tree)\b/i.test(t) && /^(?:[,;:)]|[*_]{0,3}\[?[*_]{0,3}\p{Ll})/u.test(t);
 };
 
 /* The note, cut into chapters at every bold lead that opens a paragraph or a sentence. A chapter is {title, body};
