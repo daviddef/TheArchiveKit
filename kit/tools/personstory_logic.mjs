@@ -91,6 +91,12 @@ eq("a lead the sentence runs on from is still the chapter's title", [cut[0].titl
 eq("and the chapter stays where its title puts it", S.storyOf(cut, null, [], { b: 1900 }, []).map((s) => s.key), ["origin", "birth"]);
 eq("and its words still open the page", S.ledeOf({ note: "**Born**, as the register says.", rel: "" }), "Born.");
 
+eq("italics do not hide that the sentence runs on", ["*made as it was asked.*", "**so** it went.", "_and so on_", "*[the entry](/x/) says.*", "[as told](/x/)."].map(S.runsOn), [true, true, true, true, true]);
+eq("a label in code, a grade word or an italic capital does not run on", ["*`inf`: this is the same child*", "*doc*", "*lore*. At Senj.", "*Made so.*", "* a list item", "*[The entry](/x/).*"].map(S.runsOn), [false, false, false, false, false, false]);
+const tied = S.chaptersOf("**She has a page now** — *made because it was asked.*\n\n**Born** at Senj - so it says.\n\n**Lost** - a list.");
+eq("the dash after a lead leaves the body and is remembered, and a hyphen is not taken for one", tied.map((c) => [c.title, c.body.slice(0, 5), c.dash]), [["She has a page now", "*made", "\u2014"], ["Born", "at Se", undefined], ["Lost", "a lis", undefined]]);
+eq("and the card the page draws still has it", S.storyOf(tied, null, [], { b: 1900 }, []).flatMap((x) => x.cards).map((c) => c.dash || ""), ["", "\u2014", ""]);
+
 /* the timeline */
 const ch = S.chaptersOf("**Born.** At Senj. *doc*\n\n**Crossing, 1970.** To Harare. *lore*\n\n**Died.** In Brisbane.");
 const st = S.storyOf(ch, S.familyOf(T, "frank", RULE), j, { b: 1951, d: 2026 }, S.ancestryOf(T, "frank", null, RULE));

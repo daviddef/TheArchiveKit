@@ -111,7 +111,8 @@ const split = (body, keep = false) => {
               const title = joined ? "" : c.title;
               /* the fold is decided on the body alone, so a lead joined to it never moves the «Read on» */
               const [first, rest] = split(c.body, c.gap);
-              const head = joined ? `**${c.title}**${/^\s*[,;:)]/.test(c.body) ? "" : " "}${first}` : first;
+              const tie = c.dash ? ` ${c.dash} ` : /^\s*[,;:)]/.test(c.body) ? "" : " ";
+              const head = joined ? `**${c.title}**${tie}${first}` : first;
               return (
                 <article class={`st-card${c.gap ? " st-gap-card" : ""}${c.reg ? " st-reg-card" : ""}`}>
                   {c.reg ? <span class="st-reg">Read from the register</span> : null}

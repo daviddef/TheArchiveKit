@@ -58,9 +58,13 @@ export function journeyOf(r, atlasPlaces = [], gradeWords = {}) {
   });
 }
 
-/* True when the text after a bold lead carries its sentence on (a comma, a colon or a small letter): drawn as a heading, the lead would be cut
-   out of the middle of its sentence. This is about drawing only: chaptersOf and storyOf still file the chapter by its title. */
-export const runsOn = (body) => /^\s*(?:[,;:)]|\p{Ll})/u.test(String(body || ""));
+/* True when the text after a bold lead carries its sentence on (a comma, a colon or a small letter, in italics or not, on a link or not): drawn as a heading, the
+   lead would be cut out of the middle of its sentence. A grade word (*doc*) is not a continuation. This is about drawing only: chaptersOf and
+   storyOf still file the chapter by its title. */
+export const runsOn = (body) => {
+  const t = String(body || "").trimStart();
+  return !/^[*_]+(?:lore|doc|inf|tree)\b/i.test(t) && /^(?:[,;:)]|[*_]{0,3}\[?[*_]{0,3}\p{Ll})/u.test(t);
+};
 
 /* The note, cut into chapters at every bold lead that opens a paragraph or a sentence. A chapter is {title, body};
    the grade word (*lore*, *doc*, *inf*) the author wrote at the end of a chapter is lifted into `grade`. A note with
@@ -86,7 +90,8 @@ export function chaptersOf(note, lede = "") {
   // the lede already said the first lead; say it once
   const stem = lede.replace(/[.\s]+$/, "");
   if (stem && out[0] && !out[0].title && strip(out[0].body).startsWith(stem)) out[0].body = out[0].body.replace(/^\*\*.+?\*\*\s*/, "").trim();
-  out.forEach((c) => { c.body = c.body.replace(/^[—–-]\s*/, "").trim(); });
+  /* the dash that tied a lead to what follows leaves the body, and is remembered so a lead drawn with its sentence gets it back */
+  out.forEach((c) => { if (/^[—–]/.test(c.body)) c.dash = c.body[0]; c.body = c.body.replace(/^[—–-]\s*/, "").trim(); });
   return out.filter((c) => c.title || c.body);
 }
 
@@ -357,7 +362,7 @@ export function storyOf(chapters, fam, journey = [], r = {}, threads = [], { met
       }
       ph = metaRx.test(body) ? "about" : "life";
     }
-    buckets[ph].push({ title: t, body: c.body, grade: c.grade, reg: REGISTER.test(strip(c.body)), year: yearOf(t) || yearOf(strip(c.body)) });
+    buckets[ph].push({ title: t, body: c.body, grade: c.grade, reg: REGISTER.test(strip(c.body)), year: yearOf(t) || yearOf(strip(c.body)), ...(c.dash ? { dash: c.dash } : {}) });
   }
   // the life, in the order it happened: by the year a chapter names; a chapter that names none keeps its place after the one before it
   let carry = 0;
