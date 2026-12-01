@@ -393,6 +393,20 @@ reproduced on a copy before the check was trusted.
 The habit both want: **after wiring a tool into a build, push and watch one
 deploy finish before wiring it into seven more.**
 
+## A folder is not an archive
+
+On 1 December 2026 one D'Arcy build read **8** hand-drawn pages in the main checkout, **41** from a git worktree and
+«every shared page drawn by the kit» from the worktree's root. `checkpages` took an archive's identity from its folder
+name: ten worktrees of one repository were ten archives, and a worktree root was an archive nobody had heard of, so
+nothing on the list was «mine» and nothing could fail. With one sibling it printed `ok` having no way to fail, it
+counted the Record Atlas as a family archive, it read whatever branch each sibling happened to be on, and CI never
+enforced the floor at all.
+
+Identity is now the site's own address (and the git common directory for «another checkout of me»), too little to
+compare is `not run`, and a committed `site/shared-page-names.json` makes the answer the same everywhere:
+[page-check.md](page-check.md). **A gate whose verdict depends on which folder it was started in is not measuring the
+repository.**
+
 ## Promoting a component the kit already had
 
 `BranchRivers` has drawn families of one surname as lanes since it was
