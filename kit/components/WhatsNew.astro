@@ -41,7 +41,6 @@ const OUTCOME_CHIPS = [
   ["blocked", KIND.blocked.glyph, "blocked", KIND.blocked.note],
 ];
 const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest || new Date().toISOString().slice(0, 10), exact: false };
-const week = pulse.week;
 ---
   <p class="wn-tally" aria-label="Summary">
     <span><b id="wn-total">{nf(pulse.entries.length)}</b> <span id="wn-span">entries in all</span></span>
@@ -65,7 +64,6 @@ const week = pulse.week;
     <p class="wn-figs">
       {tiles(pulse).map(([n, l]) => <span><b>{n}</b> {l}</span>)}
     </p>
-    <p class="wn-week">In the seven days to {fmtDay(pulse.latest)}: <b>{week.found}</b> {week.found === 1 ? "search" : "searches"} found something, <b>{week.nil}</b> found nothing, <b>{week.corrected}</b> {week.corrected === 1 ? "claim" : "claims"} corrected.</p>
   </section>
   {wired && (
     <p class="wn-asof" id="wn-asof" hidden={!pulse.atlas} data-archive={atlasId || undefined} data-live={atlasId ? liveUrl || LIVE_URL(atlasId) : undefined} data-asof={pulse.atlas ? asOf : undefined}>
@@ -122,8 +120,6 @@ const week = pulse.week;
   .wn-sum h2{margin:0 0 6px;font-family:var(--serif);font-size:20px;line-height:1.2;color:var(--ink);font-weight:700;letter-spacing:0;text-transform:none}
   .wn-figs{margin:0;display:flex;flex-wrap:wrap;gap:4px 18px;font-family:var(--sans);font-size:13.5px;color:var(--ink-2)}
   .wn-figs b{font-family:var(--serif);font-size:17px;color:var(--ink);font-weight:700;margin-right:2px}
-  .wn-week{margin:8px 0 0;font-family:var(--sans);font-size:13px;color:var(--ink-3)}
-  .wn-week b{color:var(--ink-2)}
   .wn-count{font-family:var(--sans);font-size:12.5px;color:var(--ink-3);margin:-12px 0 12px;min-height:1.2em}
 
   /* the timeline: a rule down the left, the date on it, a card per change */
