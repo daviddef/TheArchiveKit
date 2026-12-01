@@ -34,7 +34,7 @@ const tip = `${nf(c.people)} people, ${nf(c.logged)} searches logged: what's new
         ))}
       </ul>
       <p class="pall"><a href={u("/whats-new/")}>All updates &rarr;</a></p>
-      <p class="ph"><b>In numbers</b> <span>this week: {pulse.week.found} found · {pulse.week.nil} nothing · {pulse.week.corrected} corrected</span></p>
+      <p class="ph"><b>In numbers</b></p>
       <div class="pt">
         {tiles(pulse).map(([n, l, d]) => <div><b>{n}</b><span>{l}</span><em>{d}</em></div>)}
       </div>
