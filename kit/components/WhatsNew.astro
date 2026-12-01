@@ -5,6 +5,9 @@
    a ✅/❌ pill, the pages; see WhatsNewDay.astro); each correction is a card of its own.
    Nothing is written by hand: every line is a row of the archive's search log or corrections list, computed by kit/lib/pulse.js.
    The newest 25 days are open; the rest sit under «Earlier». The badges and the word box filter in the browser.
+   PERIODS (1 December 2026): the page opens on the last 7 days (the last 30 where the 7 are empty, everything where both are), counted from the
+   reader's own date, with «Last 30 days» and «Everything» beside it; the badges count what the chosen period holds. Nothing is taken off the page:
+   without the script it is all there, with the totals. Typing a word looks through everything; a link to a day widens the period to reach it.
    The archive's page wraps this in its own layout (title, eyebrow, dek, noautolink) and passes `pulse`; see kit/docs/whats-new.md.
    RECEIPTS (12 November 2026; kit/docs/whats-new-receipts.md): with `atlasId` (the archive's id in the Atlas's research-receipts) each search row gets a
    second line, the Atlas state and the pages the finding went into, the day tallies say «N of M in the Atlas», and a small script asks the Atlas's deployed
@@ -38,11 +41,16 @@ const OUTCOME_CHIPS = [
   ["blocked", KIND.blocked.glyph, "blocked", KIND.blocked.note],
 ];
 const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest || new Date().toISOString().slice(0, 10), exact: false };
-const part = (iso, o) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
 const week = pulse.week;
 ---
   <p class="wn-tally" aria-label="Summary">
-    <span><b>{nf(pulse.entries.length)}</b> entries since {part(oldest.iso, { day: "numeric", month: "long" })}</span>
+    <span><b id="wn-total">{nf(pulse.entries.length)}</b> <span id="wn-span">entries in all</span></span>
+    <span class="wn-periods" id="wn-periods" role="group" aria-label="Period" hidden>
+      <button type="button" class="wn-per" data-days="7" aria-pressed="false">Last 7 days</button>
+      <button type="button" class="wn-per" data-days="30" aria-pressed="false">Last 30 days</button>
+      <button type="button" class="wn-per" data-days="0" aria-pressed="true">Everything</button>
+    </span>
+    <span class="wn-break" aria-hidden="true"></span>
     <button type="button" class="wn-chip on" data-k="all">All</button>
     <button type="button" class="wn-chip research" data-k="research" title={CARD.research.note}><i aria-hidden="true">{CARD.research.glyph}</i> {nf(nRes)} searches</button>
     {OUTCOME_CHIPS.filter(([k]) => (pulse.total[k] || 0) > 0).map(([k, glyph, label, note]) => (
@@ -88,6 +96,14 @@ const week = pulse.week;
 <style is:global>
   .wn-tally{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 20px;font-family:var(--sans);font-size:14px;color:var(--ink-2)}
   .wn-tally b{color:var(--ink)}
+  .wn-break{flex-basis:100%;height:0}
+  .wn-periods{display:inline-flex;border:1px solid var(--rule-strong);border-radius:999px;overflow:hidden}
+  .wn-periods[hidden],.wn-chip[hidden],.wn-older[hidden]{display:none}
+  .wn-per{font-family:var(--sans);font-size:13px;line-height:1;padding:8px 13px;border:0;border-radius:0;background:transparent;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+  .wn-per+.wn-per{border-left:1px solid var(--rule-strong)}
+  .wn-per:hover{color:var(--accent)}
+  .wn-per[aria-pressed="true"]{background:var(--accent-wash);color:var(--accent);font-weight:600}
+  .wn-per:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
   .wn-chip,.wn-chip2{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;line-height:1;
     padding:5px 9px 5px 8px;border-radius:999px;border:1px solid var(--rule-strong);color:var(--ink-2);background:var(--panel,transparent);white-space:nowrap}
   .wn-chip{cursor:pointer}
@@ -227,14 +243,46 @@ const week = pulse.week;
 </style>
 <script is:inline>
   (function(){
-    var type="all", outcome="", q=document.getElementById("wn-q"), out=document.getElementById("wn-count"), older=document.getElementById("wn-older2");
+    var type="all", outcome="", per=0, kept=0, searching=false;
+    var q=document.getElementById("wn-q"), out=document.getElementById("wn-count"), older=document.getElementById("wn-older2");
     var items=[].slice.call(document.querySelectorAll(".wn-item")), days=[].slice.call(document.querySelectorAll(".wn-day")), chips=[].slice.call(document.querySelectorAll(".wn-chip"));
+    var box=document.getElementById("wn-periods"), pers=[].slice.call(box.querySelectorAll(".wn-per")), total=document.getElementById("wn-total"), span=document.getElementById("wn-span");
+    var olderOpen=false;
+    /* a day is counted from the reader's own date: «the last 7 days» is today and the six before it, however long ago the page was built */
+    var now=new Date(), today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5;
+    function dayOf(el){ return Date.parse(el.closest(".wn-day").getAttribute("data-date")+"T00:00:00Z")/864e5; }
+    function within(el,n){ return !n||dayOf(el)>today-n; }
+    var when=items.map(dayOf);
+    function some(n){ return when.some(function(d){ return d>today-n; }); }
+    function nf(n){ return n.toLocaleString("en-GB"); }
+    /* the figures of the chosen period: a search is a row, a correction is a card */
+    function count(){
+      var c={research:0,corrected:0,found:0,nil:0,partial:0,blocked:0};
+      items.forEach(function(li){
+        if(!within(li,per))return;
+        if(li.getAttribute("data-type")==="corrected"){ c.corrected++; return; }
+        [].slice.call(li.querySelectorAll(".wn-row")).forEach(function(r){ c.research++; var o=r.getAttribute("data-o"); if(o in c)c[o]++; });
+      });
+      var all=c.research+c.corrected;
+      total.textContent=nf(all);
+      span.textContent=(all===1?"entry":"entries")+(per?" in the last "+per+" days":" in all");
+      chips.forEach(function(b){
+        var k=b.getAttribute("data-k"); if(k==="all")return;
+        var n=c[k.replace("o:","")]||0, t=b.lastChild;
+        t.textContent=t.textContent.replace(/[\d,]+/,nf(n));
+        b.hidden=!n;
+        if(!n&&b.classList.contains("on")){ type="all"; outcome=""; chips.forEach(function(x){ x.classList.toggle("on",x.getAttribute("data-k")==="all"); }); }
+      });
+      pers.forEach(function(b){ b.setAttribute("aria-pressed",+b.getAttribute("data-days")===per?"true":"false"); });
+    }
     var allRows=document.querySelectorAll(".wn-row").length;
     function run(){
-      var w=(q.value||"").trim().toLowerCase(), n=0, rowsOn=0;
+      count();
+      var w=(q.value||"").trim().toLowerCase(), n=0, rowsOn=0, base=0, rowsBase=0;
       items.forEach(function(li){
+        var inP=within(li,per); if(inP){ base++; rowsBase+=li.querySelectorAll(".wn-row").length; }
         /* an outcome belongs to a row, so a card survives only while it still has one: a correction card has no rows and is hidden outright */
-        var ok=(type==="all"||li.getAttribute("data-type")===type)&&(!w||li.getAttribute("data-q").indexOf(w)>-1);
+        var ok=inP&&(type==="all"||li.getAttribute("data-type")===type)&&(!w||li.getAttribute("data-q").indexOf(w)>-1);
         if(ok&&outcome&&li.getAttribute("data-type")!=="research")ok=false;
         li.hidden=!ok;
         if(ok){
@@ -254,17 +302,36 @@ const week = pulse.week;
         }
       });
       days.forEach(function(d){d.hidden=!d.querySelector(".wn-item:not([hidden])")});
-      var on=type!=="all"||w||outcome; if(older&&on)older.open=true;
+      var on=type!=="all"||w||outcome;
+      if(older){
+        /* the older days: gone when the period holds none of them, open when it or a filter reaches into them */
+        older.hidden=!older.querySelector(".wn-day:not([hidden])");
+        if(on||per)older.open=true; else older.open=olderOpen;
+      }
       /* with an outcome chosen the honest figure is entries, not cards: the cards are only what holds them */
-      out.textContent=on?(outcome?(rowsOn+" of "+allRows+" entries"):(n+" of "+items.length+" cards")):"";
+      out.textContent=!base?("Nothing recorded in the last "+per+" days. Choose a longer period."):on?(outcome?(rowsOn+" of "+(per?rowsBase:allRows)+" entries"):(n+" of "+base+" cards")):"";
     }
     chips.forEach(function(b){b.addEventListener("click",function(){
       var k=b.getAttribute("data-k");
       if(k.indexOf("o:")===0){outcome=k.slice(2); type="research";} else {outcome=""; type=k;}
       chips.forEach(function(x){x.classList.toggle("on",x===b)}); run();
     })});
-    if(q)q.addEventListener("input",run);
-    if(location.hash&&location.hash.indexOf("#d")===0){var t=document.getElementById(location.hash.slice(1)); if(t){var det=t.querySelector(".wn-rday"); if(det)det.open=true; var o=t.closest("#wn-older2"); if(o)o.open=true;}}
+    pers.forEach(function(b){b.addEventListener("click",function(){ per=+b.getAttribute("data-days"); kept=per; run(); })});
+    if(q)q.addEventListener("input",function(){
+      var has=!!q.value.trim();
+      if(has&&!searching){ kept=per; per=0; } else if(!has&&searching){ per=kept; }
+      searching=has; run();
+    });
+    function openDay(){
+      if(!location.hash||location.hash.indexOf("#d")!==0)return;
+      var t=document.getElementById(location.hash.slice(1)); if(!t||!t.classList.contains("wn-day"))return;
+      var d=Date.parse(t.getAttribute("data-date")+"T00:00:00Z")/864e5;
+      if(per&&d<=today-per){ per=d>today-30?30:0; kept=per; run(); }
+      var det=t.querySelector(".wn-rday"); if(det)det.open=true; var o=t.closest("#wn-older2"); if(o){o.hidden=false; o.open=true;}
+      t.scrollIntoView();
+    }
+    per=some(7)?7:some(30)?30:0; kept=per; box.hidden=false; run(); openDay();
+    window.addEventListener("hashchange",openDay);
   })();
 </script>
 {atlasId && <script is:inline set:html={receiptsClient} />}
