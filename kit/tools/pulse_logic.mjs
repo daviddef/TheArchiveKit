@@ -7,6 +7,16 @@ const libPath = path.join(here, "..", "lib", "pulse.js");
 let bad = 0, n = 0;
 const ok = (label, cond, detail) => { n++; if (!cond) { bad++; console.log("  FAIL  " + label + (detail ? "\n         " + detail : "")); } else console.log("  ok    " + label); };
 
+/* THE CLOCK IS THE TEST'S, NOT THE MACHINE'S (1 December 2026). The fault "today-override" makes a copy of the library ignore o.today and read
+   the clock. On the UTC day its case overrides to (30 November 2026) that copy gave the right answer, so it was not caught and `npm test` stopped.
+   `new Date()` and `Date.now()` now answer `clock`, a day no case overrides to or sits beside; a date made from an argument is untouched. */
+const RealDate = Date;
+let clock = "2035-06-15T12:00:00.000Z";
+globalThis.Date = class extends RealDate {
+  constructor(...a) { super(...(a.length ? a : [clock])); }
+  static now() { return RealDate.parse(clock); }
+};
+
 const TODAY = "2026-11-11";
 /* each case: the archive's rows, and what the pulse must show; `id` names the rule it guards */
 const CASES = [
@@ -82,10 +92,10 @@ for (const c of CASES) ok("case " + c.id, !fails.includes(c.id));
 
 /* with no o.today the build day is now, in UTC: a row dated tomorrow-UTC is kept, one dated the day after that is not (this is the line the Falco rows hit) */
 {
-  const iso = (days) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
-  const p = real.buildPulse({ searched: [{ when: iso(1), what: "a", outcome: "yield" }, { when: iso(2), what: "b", outcome: "yield" }, { when: iso(0), what: "c", outcome: "yield" }] });
-  /* (a build that straddles 00:00 UTC while this runs could move the day by one; the dates were taken a moment before the build) */
-  ok("no o.today: the UTC day, tomorrow and the day after (kept, kept, dropped)", p.entries.length === 2 && p.latest === iso(1), p.entries.length + " entries, latest " + p.latest);
+  const searched = [{ when: "2035-06-16", what: "a", outcome: "yield" }, { when: "2035-06-17", what: "b", outcome: "yield" }, { when: "2035-06-15", what: "c", outcome: "yield" }];
+  const got = ["2035-06-15T00:00:00.000Z", "2035-06-15T23:59:59.999Z"].map((at) => { clock = at; const p = real.buildPulse({ searched }); return p.entries.length + " entries, latest " + p.latest; });
+  /* (the first and last instant of the day, so the answer is the same at any hour of it) */
+  ok("no o.today: the UTC day, tomorrow and the day after (kept, kept, dropped)", got.every((g) => g === "2 entries, latest 2035-06-16"), got.join("; "));
 }
 ok("dayAfter: month, year and leap-day ends", real.dayAfter("2026-11-30") === "2026-12-01" && real.dayAfter("2026-12-31") === "2027-01-01" && real.dayAfter("2028-02-28") === "2028-02-29" && real.dayAfter("2026-02-28") === "2026-03-01");
 
