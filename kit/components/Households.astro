@@ -82,6 +82,10 @@ const href = (h) => (!h ? "" : ext(h) ? h : u(h));
    under them is a finding, not a blank row - but it is not what a reader
    scanning for the largest is looking for, so it is counted and shown last. */
 const empty = list.filter((r) => !r.kids.length).length;
+// An id that two lists on one page cannot share: the count alone gave two lists of 42 the same id (/bloodline/ has five lists).
+let _h = 0;
+for (const ch of JSON.stringify([list.length, list[0], list[list.length - 1]])) _h = (_h * 31 + ch.charCodeAt(0)) | 0;
+const qid = `hhq-${list.length}-${(_h >>> 0).toString(36)}`;
 const infants = list.reduce((a, r) => a + r.kids.filter(short).length, 0);
 ---
 <div class="hh">
@@ -92,8 +96,8 @@ const infants = list.reduce((a, r) => a + r.kids.filter(short).length, 0);
 
   {showSearch ? (
     <div class="hh-search">
-      <label class="hh-lab" for={`hhq-${list.length}`}>Search</label>
-      <input id={`hhq-${list.length}`} class="hh-q" type="search" autocomplete="off"
+      <label class="hh-lab" for={qid}>Search</label>
+      <input id={qid} class="hh-q" type="search" autocomplete="off"
              placeholder="A surname, a year, a place, a child…" />
     </div>
   ) : null}

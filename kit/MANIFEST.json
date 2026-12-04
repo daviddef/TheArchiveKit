@@ -34,7 +34,7 @@
   "components/Fold.astro": "f5b15f2e82faea23a28f21da3d4aa3883abd6598cf91614416fdf4ccab00e875",
   "components/Gallery.astro": "407c204180305c4cb89b19a56accb6cbc69773fa9d0467706543c4a93d33b715",
   "components/Graves.astro": "6c19f4daae5d37ff0c44726c3cac96bacc9f121da226a35efc43f164d0a35855",
-  "components/Households.astro": "e8a9b8c0c835abf80cf8ada061ca40b608b16307be038453a533a4f8e0fb9ab9",
+  "components/Households.astro": "282739058fd74cd335928aced6fadb4ba509fe3c90f59561553d99aa440179c5",
   "components/JsonLd.astro": "5d9112b736bd6f17786bd392d10b708b98c2ffe90a4615c75d11b079dc82d9ac",
   "components/LifeStrip.astro": "6e0c39b6b8ee223d7febe3740a9858f7bc6d5f984b46fd4c1df75bcb7e86e1f3",
   "components/LineTree.astro": "1215e1b11167e62e0f9d6693b87a6b71a423638604f5c3279695e81eced6024e",
@@ -459,7 +459,7 @@
   "tools/splitatlas.py": "f6c01a4b9f0db68046ede70299c6ad80f142ef359656ae07a16c2e8fc5804f65",
   "tools/story_logic.mjs": "e65f6b76463d716807e45108ef9b88f81b4957dd8f41ef6a2aca7e6bdc87cd64",
   "tools/storybasemap.mjs": "0f9f42a4dfddd0317a44447d110207660767458bbe92b75e908ee47a783f8c0f",
-  "tools/typeset.py": "b8f457fb81d080f22373b748ec01c21430030d69e4d6a7d612a7c7da655905b3",
+  "tools/typeset.py": "42fbe098ea4529268e478920707aeb1166b2671ad70b9228397b5dbd1c2a4f06",
   "tools/unread.py": "9d440b42ece6165a0dcb8e2996e9b0beb20531431949ecbc087fd3630bf33bae",
   "tools/whose.py": "4b38068d5e84389acf334401f77a810873847adf620206ac09d2b3029d3350f1",
   "tools/worklist_rollup.py": "df83be9dfe64342a6f8d2d0b9014d8313a9420de372d439f4158268d34689adb"

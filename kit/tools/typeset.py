@@ -20,7 +20,9 @@ WHAT IT DOES (30 November 2026, David: every person and place page indented, spa
   8. markup an imported note carried in as words («&lt;p&gt;», «&lt;em&gt;…&lt;/em&gt;», `a word in backticks`) is no longer shown;
   6. one style block gives small print a floor of 12px, sections a gap between their paragraphs, and record tables and lone cards
      their full width;
-  7. the family-tree panels (dist/roots/) are set in the archives' own two typefaces.
+  7. the family-tree panels (dist/roots/) are set in the archives' own two typefaces;
+  9. on EVERY page, a heading that jumps a level (an h3 straight after the page's h1) is given aria-level for the level it stands at, so a
+     screen reader's outline has no hole in it. An attribute only: the tag, the class, the look and every word stay as built.
 
 Letters are never changed: the selftest holds the page's text, with spaces removed, to the same string before and after (rules 3 and 5
 apart, which remove a space before a comma and shorten a link's printed address).
@@ -568,6 +570,50 @@ def faces(s):
     return s
 
 
+HEAD = re.compile(r"<h([1-6])\b([^>]*)>", re.I)
+MASK = re.compile(r"(?is)<(script|style|template|svg|noscript)\b.*?</\1\s*>|<!--.*?-->")
+
+
+def levels(s):
+    """Give every heading that skips a level an aria-level one below the heading before it. Returns (new page, headings set)."""
+    if "<main" not in s:
+        return s, 0
+    start = s.index("<main")
+    end = s.find("</main>", start)
+    end = len(s) if end < 0 else end
+    masked = MASK.sub(lambda m: " " * len(m.group(0)), s)
+    out, last, prev, n = [], 0, 0, 0
+    for m in HEAD.finditer(masked, start, end):
+        lv, attrs = int(m.group(1)), m.group(2)
+        eff = lv
+        if re.search(r"\baria-level\s*=\s*[\"']?(\d)", attrs, re.I):
+            eff = int(re.search(r"\baria-level\s*=\s*[\"']?(\d)", attrs, re.I).group(1))
+        elif prev and lv > prev + 1:
+            eff = prev + 1
+            out.append(s[last:m.end() - 1])
+            out.append(f' aria-level="{eff}">')
+            last = m.end()
+            n += 1
+        prev = eff
+    out.append(s[last:])
+    return "".join(out), n
+
+
+def run_levels(dist, check):
+    seen = fixed = 0
+    for path in sorted(glob.glob(os.path.join(glob.escape(dist), "**", "*.html"), recursive=True)):
+        with open(path, encoding="utf-8") as f:
+            s = f.read()
+        new, n = levels(s)
+        if n:
+            seen += 1
+            fixed += n
+            if not check:
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(new)
+    print(f"typeset: heading levels, {fixed} headings on {seen} pages {'would be' if check else 'were'} given the level they stand at (attribute only)")
+
+
 def run(dist, check):
     total, changed, seen, kept = {}, 0, 0, 0
     for path in pages(dist):
@@ -604,6 +650,7 @@ def run(dist, check):
     if kept:
         # a count only: a page's address can carry a name, and this line is printed in public build logs
         print(f"typeset: {kept} page(s) left as built, because their words would not have come out the same")
+    run_levels(dist, check)
     return 0
 
 
@@ -687,6 +734,14 @@ def selftest():
     ok("the word check refuses a link that moved", not same_words(before, after.replace(f'href="{u}"', 'href="https://example.org/"', 1)))
     both = page(f'<ul><li><a href="{u}">{u}</a></li></ul><p><a href="/p/">GEORGE HENRY PITT JOHNSON</a></p>')
     ok("capitals inside a link do not fail the word check", same_words(both, process(both)[0]) and process(both)[1]["capitals"] == 1)
+    hp = page('<h1>Title</h1><h3 class="x">A</h3><h4>B</h4><h2>C</h2><h3>D</h3><script>var s="<h5>x</h5>";</script>')
+    hn, hc = levels(hp)
+    ok("a heading that skips a level is given the level it stands at", '<h3 class="x" aria-level="2">A</h3>' in hn and hc == 2)
+    ok("a heading is measured from the one before it as it now reads", '<h4 aria-level="3">B</h4>' in hn)
+    ok("a heading at the right depth is left alone", "<h3>D</h3>" in hn and "<h2>C</h2>" in hn)
+    ok("a script is not read as a heading", 'var s="<h5>x</h5>"' in hn)
+    ok("the level check changes no letter", letters(hn) == letters(hp) and levels(hn) == (hn, 0))
+    ok("a page with no main is left alone", levels("<h1>A</h1><h3>B</h3>") == ("<h1>A</h1><h3>B</h3>", 0))
     if bad:
         for b in bad:
             print("  FAIL ", b)
