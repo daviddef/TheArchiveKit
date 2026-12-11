@@ -1,0 +1,23 @@
+---
+/* THE PHONE'S WHAT'S NEW BUTTON (10 December 2026). PulseRibbon lives inside the top nav, and below 1181px the header hides that nav,
+   so on a phone the sparkle to /whats-new/ was gone and the only way there was the drawer, far down under Research. This is the same
+   sparkle, placed by the layout OUTSIDE the nav, just before the Menu button, and shown only where the nav is hidden. One line in the
+   layout:  <PulsePhone />  between the brand link and <button class="burger">. It needs no props. The styles are scoped to this
+   component and the archive's stylesheet is not touched; `margin-left:auto` pushes it up against the Menu button inside the header's
+   space-between flex row. */
+import { u } from "../lib/url.js";
+---
+<a class="pphone" href={u("/whats-new/")} aria-label="What's new" title="What's new: the latest research and corrections">
+  <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+</a>
+
+<style is:global>
+  header.site .pphone{display:none}
+  @media (max-width:1180px){
+    header.site .pphone{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:34px;height:34px;margin-left:auto;margin-right:8px;padding:0;border-radius:50%;
+      border:1px solid var(--rule-strong,var(--rule));background:var(--panel);color:var(--ink-2);text-decoration:none;line-height:1}
+    header.site .pphone:hover,header.site .pphone:focus-visible{color:var(--accent);background:var(--accent-wash,var(--panel-2))}
+    header.site .pphone:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  }
+  @media print{header.site .pphone{display:none!important}}
+</style>
