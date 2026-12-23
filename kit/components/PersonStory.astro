@@ -5,7 +5,9 @@
    rendered by the archive's own md(); nothing is rewritten here. The stages come from storyOf() in lib/personstory.js. */
 import { wordsIn, runsOn } from "../lib/personstory.js";
 import EvTag from "./PersonEvTag.astro";
-const { stages = [], md = (s) => s, gradeSay = {}, u = (p) => p } = Astro.props;
+/* `noParentSaid`: what the "Where they came from" stop says when no parent is JOINED to the person. The default says none is named, which is wrong for a
+   person whose register entry names them but whom nobody has matched to a person in the archive; the archive passes its own sentence then (24 Dec 2026). */
+const { stages = [], md = (s) => s, gradeSay = {}, u = (p) => p, noParentSaid = "No parent is named for this person in this archive yet." } = Astro.props;
 const FOLD = 140;
 const lnk = (n) => (n.external ? n.href : u(n.href));
 const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
@@ -32,7 +34,7 @@ const split = (body, keep = false) => {
               <h3 class="st-label">{s.label}</h3>
               {s.when ? <span class="st-when">{s.when}</span> : null}
             </header>
-            {s.key === "origin" && s.empty ? <p class="st-none-said">No parent is named for this person in this archive yet.</p> : null}
+            {s.key === "origin" && s.empty ? <p class="st-none-said">{noParentSaid}</p> : null}
             {s.key === "origin" && !s.empty ? (
               <div class="st-threads">
                 {(s.threads || []).map((t) => (
