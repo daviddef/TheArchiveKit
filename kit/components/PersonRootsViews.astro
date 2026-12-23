@@ -8,9 +8,11 @@
    The views are not redrawn here: each tab opens the one viewer, focused on this person, in a frame
    (/roots/view.html#<view>&p=<id>&embed=1), so the viewer and the person's chart are always the same code. A frame is made only
    when its tab is first opened, so the 2 MB viewer is not fetched by a reader who never looks.
+   `views`: the tabs. Pass [] for a person nothing in the tree is joined to (no parent, partner, child or sibling): the family views
+   would only draw one lone card, so the tabs are left out and `none` says why (24 Dec 2026). Only the "where they lived" panel above stays.
    `openHref`: where an "Open the full tree" link under the tabs should go. There is no default and no link without it: the page it
    used to open (/roots/) is gone from every archive. */
-const { pid, u = (p) => p, roots = "/roots/", openHref = "", views = [
+const { pid, u = (p) => p, roots = "/roots/", openHref = "", none = "", views = [
   ["hourglass", "Hourglass", "Their parents above, their descendants below."],
   ["fan", "Fan", "Their ancestors as rings, father's side on the left, mother's on the right; dashed gaps are parents still to find."],
   ["close", "Close family", "Their ancestors, descendants, siblings, aunts, uncles and cousins, by surname and birth year."],
@@ -24,7 +26,8 @@ const { pid, u = (p) => p, roots = "/roots/", openHref = "", views = [
   <p class="rp-why">From this archive's tree and the Record Atlas: who ruled each place, the route in order, what was happening around them, and where to look next.</p>
   <div class="rp-frame" data-src={u(`${roots}view.html#profile&p=${pid}&embed=1`)} data-pid={pid}></div>
 
-<div class="rv" role="group" aria-label="Their place in the tree">
+{views.length === 0 && none && <p class="rp-why">{none}</p>}
+{views.length > 0 && <div class="rv" role="group" aria-label="Their place in the tree">
   <h3 class="rv-h">Their place in the tree</h3>
   <div class="rv-tabs" role="tablist">
     {views.map(([k, t], i) => (
@@ -38,7 +41,7 @@ const { pid, u = (p) => p, roots = "/roots/", openHref = "", views = [
     </div>
   ))}
   {openHref && <p class="rv-open"><a href={u(openHref)}>Open the full tree →</a></p>}
-</div>
+</div>}
 </div>
 
 <script>
