@@ -95,6 +95,12 @@ const {
         .then(function (r) { return r.json(); })
         .then(function (d) { idx = d; return d; });
     }
+    /* WORD-BY-WORD MATCH (24 Dec 2026). A query is a hit when the whole phrase is in the haystack (as before) OR every word of it is,
+       in any order and any distance apart: «Ivan 1951» finds the Ivan whose row reads «ivan defranceski senj → harare … 1951 2026».
+       Words of one character are ignored, and a single word has nothing to fall back on. kit/tools/searchmatch_logic.mjs holds both
+       copies of this function (here and in Search.astro) to the same text. */
+    function words(f) { return f.split(/[^a-z0-9]+/).filter(function (w) { return w.length > 1; }); }
+    function inAll(hay, ws) { for (var j = 0; j < ws.length; j++) if (hay.indexOf(ws[j]) === -1) return false; return true; }
     function esc(s) {
       return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
         return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
@@ -107,14 +113,15 @@ const {
         count.textContent = "Type to search."; return;
       }
       load().then(function (rows) {
-        var lower = v.toLowerCase(), folded = fold(v), tight = squash(v), hits = [];
+        var lower = v.toLowerCase(), folded = fold(v), tight = squash(v), ws = words(folded), hits = [];
         for (var i = 0; i < rows.length; i++) {
           var r = rows[i], hay = r.q || "";
           if (hay.indexOf(lower) === -1 && hay.indexOf(folded) === -1 &&
-              (tight.length < 2 || hay.indexOf(tight) === -1)) continue;
+              (tight.length < 2 || hay.indexOf(tight) === -1) &&
+              !(ws.length > 1 && inAll(hay, ws))) continue;
           /* a match at the front of the title beats one buried in the body */
           var t = fold(String(r.t || "").toLowerCase());
-          hits.push([t.indexOf(folded) === 0 ? 0 : t.indexOf(folded) > -1 ? 1 : 2, r]);
+          hits.push([t.indexOf(folded) === 0 ? 0 : t.indexOf(folded) > -1 || (ws.length > 1 && inAll(t, ws)) ? 1 : 2, r]);
         }
         hits.sort(function (a, b) {
           return a[0] - b[0] || String(a[1].t).localeCompare(String(b[1].t));

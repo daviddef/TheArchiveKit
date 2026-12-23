@@ -60,6 +60,12 @@ const { tries = [] } = Astro.props;
     var PAIRS = [["đ","d"],["Đ","D"],["ð","d"],["Ð","D"],["ø","o"],["Ø","O"],["œ","oe"],["Œ","OE"],["æ","ae"],["Æ","AE"],["ß","ss"],["ł","l"],["Ł","L"],["ħ","h"],["Ħ","H"],["ı","i"],["İ","I"],["ŧ","t"],["Ŧ","T"],["þ","th"],["Þ","TH"],["ĸ","k"],["ŉ","n"],["’","'"],["‘","'"],["“",'"'],["”",'"'],["–","-"],["—","-"],["−","-"],["­",""],[" "," "],["​",""]];
     function fold(s) { s = String(s == null ? "" : s); for (var i = 0; i < PAIRS.length; i++) s = s.split(PAIRS[i][0]).join(PAIRS[i][1]); return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
     function squash(s) { return fold(s).replace(/[^a-z0-9]+/g, ""); }
+    /* WORD-BY-WORD MATCH (24 Dec 2026). A query is a hit when the whole phrase is in the haystack (as before) OR every word of it is,
+       in any order and any distance apart: «Ivan 1951» finds the Ivan whose row reads «ivan defranceski senj → harare … 1951 2026».
+       Words of one character are ignored, and a single word has nothing to fall back on. kit/tools/searchmatch_logic.mjs holds both
+       copies of this function (here and in Search.astro) to the same text. */
+    function words(f) { return f.split(/[^a-z0-9]+/).filter(function (w) { return w.length > 1; }); }
+    function inAll(hay, ws) { for (var j = 0; j < ws.length; j++) if (hay.indexOf(ws[j]) === -1) return false; return true; }
     function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     function load() {
       if (idx) return Promise.resolve(idx);
@@ -87,12 +93,13 @@ const { tries = [] } = Astro.props;
       if (v.length < 2) { res.innerHTML = HINT; return; }
       load().then(function (rows) {
         if (box.value.trim() !== v) return;
-        var lower = v.toLowerCase(), folded = fold(v), tight = squash(v), hits = [];
+        var lower = v.toLowerCase(), folded = fold(v), tight = squash(v), ws = words(folded), hits = [];
         for (var i = 0; i < rows.length; i++) {
           var r = rows[i], hay = r.q || "";
-          if (hay.indexOf(lower) === -1 && hay.indexOf(folded) === -1 && (tight.length < 2 || hay.indexOf(tight) === -1)) continue;
+          if (hay.indexOf(lower) === -1 && hay.indexOf(folded) === -1 && (tight.length < 2 || hay.indexOf(tight) === -1) &&
+              !(ws.length > 1 && inAll(hay, ws))) continue;
           var t = fold(String(r.t || "").toLowerCase());
-          hits.push([t.indexOf(folded) === 0 ? 0 : t.indexOf(folded) > -1 ? 1 : 2, r]);
+          hits.push([t.indexOf(folded) === 0 ? 0 : t.indexOf(folded) > -1 || (ws.length > 1 && inAll(t, ws)) ? 1 : 2, r]);
         }
         hits.sort(function (a, b) {
           var ka = ORDER.indexOf(a[1].k), kb = ORDER.indexOf(b[1].k);
