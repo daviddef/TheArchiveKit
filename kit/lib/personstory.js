@@ -103,17 +103,32 @@ export const GRADE_SAY = { doc: "Documented", inf: "Inferred", lore: "Family acc
 export const wordsIn = (s) => strip(s).split(/\s+/).filter(Boolean).length;
 
 /* The era a place was in, in a given year, as the Record Atlas's flag pages tell it: the flag, the polity, the pills (regime, leader, religion
-   or ideology, each with its note), «Who & why» and «What it represents». The era is the one on the place's own country page that covers the
-   year (Senj in 1951 is Croatia 1947–1990, the Socialist Republic of Croatia), because the Atlas's per-place flag timeline can file a
-   neighbouring country's flag (the Yugoslav-era flag over Senj is filed under Serbia). Only where the country page has no era for that year
-   does the slice's own flag stand. `eras` is site/src/data/flag-eras.json (scripts/build-flag-polities.py). Null where the Atlas has nothing:
-   nothing is guessed. */
+   or ideology, each with its note), «Who & why» and «What it represents». `eras` is site/src/data/flag-eras.json (scripts/build-flag-polities.py).
+   Null where the Atlas has nothing: nothing is guessed.
+
+   WHICH STATE RULED THE PLACE normally comes from the country the place is in TODAY: that country's page holds the eras of its own territory
+   (Senj in 1951 is Croatia 1947-1990, the Socialist Republic of Croatia; Harare in 1954 is Zimbabwe's page, Southern Rhodesia). That is wrong for a
+   place that belonged to ANOTHER state then. Medulin in 1885 was Austria-Hungary, not the Kingdom of Croatia-Slavonia-Dalmatia, and it was Italy from
+   1918 to 1943. For the regions in TIMELINE_REGIONS the place's OWN timeline in the slice (`pl.fl`) says which state it was in, and that state's era is used.
+   On 24 December 2026, 839 of the 2,750 birth and death years on Defranceschi's roster changed, all of them in those regions (Istria 688, Dalmatia 61, Trentino 58, the rest Carniola, Carnia, Veneto, Friuli); no year gained or lost a flag.
+
+   WHY ONLY THOSE REGIONS, AND ONLY FROM 1797. The timelines are not equally good. Before 1797 they file Venice's Istria under the Kingdom of
+   Sardinia (italy-flags--era-1720). Colonial places file the British flag under the pages of Northern Ireland and Wales (Harare 1959 is «wales-flags»).
+   Senj, Rijeka and the Military Frontier are better told by the Croatian page (Rijeka was Hungarian and still is not right either way). A region is added
+   to TIMELINE_REGIONS when someone has checked its timeline against what is known, not before. The Yugoslav-era flag is filed under Serbia's page: over a
+   place whose own country has an era for that year, the country's era stands, never «Serbia 1944». */
+const TIMELINE_REGIONS = new Set(["istria-south", "istria-central", "istria-west", "dalmatia", "trentino", "carnia", "carniola", "friuli-gorizia", "veneto"]);
 const slugOf = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 export function eraFlag(slice, eras, name, year) {
   if (!slice || !year) return null;
   const pl = slice.places.find((p) => p.n === name);
   if (!pl) return null;
   const own = slugOf(pl.cn) + "-flags--";
+  let at0 = null;
+  for (const [from, idx] of pl.fl || []) if (from <= year) at0 = idx;
+  const tid = at0 === null ? null : slice.fid[at0], te = tid ? (eras || {})[tid] : null;
+  const yugoslavFiledUnderSerbia = !!tid && tid.startsWith("serbia-flags--") && !own.startsWith("serbia-flags--") && year >= 1918 && year <= 1991;
+  if (te && TIMELINE_REGIONS.has(pl.reg) && year >= 1797 && te.from <= year && year <= te.to && !yugoslavFiledUnderSerbia) return card(tid, te);
   let best = null;
   for (const [id, e] of Object.entries(eras || {})) {
     if (!id.startsWith(own) || !(e.from <= year && year <= e.to)) continue;
