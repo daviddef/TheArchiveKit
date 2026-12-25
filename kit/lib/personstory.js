@@ -152,33 +152,46 @@ const card = (id, e) => ({ viewBox: e.vb, inner: e.svg, dates: e.dates, polity: 
 /* The mass-death events the Atlas dates and places at somewhere this person lived, in years they could have been there.
    A stop's window runs from the year they arrived to the year the next stop was reached. Where the next stop's year is not
    recorded (the move to Brisbane), the window runs on to the death year but only its first year is certain: an event that
-   begins after that is marked `maybe` and the page says why. `events` is site/src/data/atlas-events.json. */
-export function eventsAround(r, slice, events) {
-  const stops = String(r.place || "").split("→").map((x) => x.trim().split(",")[0].trim()).filter(Boolean);
-  if (!stops.length || !(r.b || r.bEst)) return [];
-  const born = r.b || r.bEst, end = r.d || new Date().getFullYear();
-  const moves = r.moves || [];
-  const arrival = (i) => (i === 0 ? born : (moves.find((m) => m.place.split(",")[0].trim() === stops[i]) || {}).y ?? null);
+   begins after that is marked `maybe` and the page says why. `events` is site/src/data/atlas-events.json.
+
+   eventsAroundStops is the general form: any archive hands it the places a person is DATED at, in order, from its own data.
+     stops  [{ name, from }]  a place and the year they reached it; the first stop is where they were born (its `from` is not read), and a
+                              later stop with no recorded year has `from: null`
+     born   the birth year (or the best estimate), the arrival at the first stop
+     end    the death year, or null for someone still living (the window then runs to this year)
+   eventsAround is the same for Defranceski's roster row, whose journey is the string «A → B → C» and whose moves carry the years. */
+export function eventsAroundStops(stops, born, end, slice, events) {
+  if (!stops || !stops.length || !born) return [];
+  const last = end || new Date().getFullYear();
+  const arrival = (i) => (i === 0 ? born : (stops[i].from ?? null));
   const found = new Map();
-  stops.forEach((name, i) => {
-    const pl = slice.places.find((p) => p.n === name);
+  stops.forEach((s, i) => {
+    const pl = slice.places.find((p) => p.n === s.name);
     if (!pl) return;
-    const from = arrival(i) ?? (i === stops.length - 1 ? end : null);
+    const from = arrival(i) ?? (i === stops.length - 1 ? last : null);
     if (from === null) return;
     const next = i + 1 < stops.length ? arrival(i + 1) : null;
-    const to = i === stops.length - 1 ? end : (next ?? end);
-    const certainTo = i === stops.length - 1 ? end : (next ?? from);
+    const to = i === stops.length - 1 ? last : (next ?? last);
+    const certainTo = i === stops.length - 1 ? last : (next ?? from);
     for (const id of pl.ev || []) {
       const e = events[id];
       if (!e || e.to < from || e.from > to) continue;
       const maybe = e.from > certainTo;
       const cur = found.get(id) || { id, ...e, where: [], maybe: true };
-      cur.where.push({ name, maybe });
+      cur.where.push({ name: s.name, maybe });
       cur.maybe = cur.maybe && maybe;
       found.set(id, cur);
     }
   });
   return [...found.values()].sort((a, b) => a.from - b.from);
+}
+
+export function eventsAround(r, slice, events) {
+  const names = String(r.place || "").split("→").map((x) => x.trim().split(",")[0].trim()).filter(Boolean);
+  if (!names.length || !(r.b || r.bEst)) return [];
+  const moves = r.moves || [];
+  const stops = names.map((name, i) => ({ name, from: i === 0 ? null : ((moves.find((m) => m.place.split(",")[0].trim() === name) || {}).y ?? null) }));
+  return eventsAroundStops(stops, r.b || r.bEst, r.d, slice, events);
 }
 
 /* The Flag Atlas page for a flag id such as «serbia-flags--era-1944»: the country's page, at that era. */

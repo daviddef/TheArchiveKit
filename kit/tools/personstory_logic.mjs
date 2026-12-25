@@ -142,5 +142,24 @@ await planted("the rule not given the parent's life", "const parentLiving = [q.f
   eq("an open span in a pill's tip, spaced or not", c.pills[0].tip, "Waves (from 1945) and (from 1975).");
   eq("an open span in the era's own paragraph", c.why, "since (from 1975)");
 }
+// the mass-death events around a life: from the places a person is DATED at (eventsAroundStops), and from Defranceski's journey string (eventsAround)
+{
+  const slice = { places: [{ n: "Medulin", ev: ["wwi", "flu"] }, { n: "Senj", ev: ["flu", "wwii"] }, { n: "Harare", ev: ["hiv", "covid"] }, { n: "Brisbane", ev: ["covid"] }, { n: "Nowhere" }] };
+  const events = { wwi: { name: "WWI", from: 1914, to: 1918 }, flu: { name: "Flu", from: 1918, to: 1920 }, wwii: { name: "WWII", from: 1939, to: 1945 },
+    hiv: { name: "HIV", from: 1981, to: 2999 }, covid: { name: "COVID", from: 2020, to: 2023 } };
+  const ids = (l) => l.map((e) => e.id + (e.maybe ? "?" : ""));
+  eq("one place, born 1890, died 1950: the war and the flu that touched it", ids(S.eventsAroundStops([{ name: "Medulin", from: null }], 1890, 1950, slice, events)), ["wwi", "flu"]);
+  eq("two places with the move dated: the second place's war counts", ids(S.eventsAroundStops([{ name: "Medulin", from: null }, { name: "Senj", from: 1935 }], 1890, 1950, slice, events)), ["wwi", "flu", "wwii"]);
+  eq("a move with no year: the later place's events are only possible (maybe)", ids(S.eventsAroundStops([{ name: "Medulin", from: null }, { name: "Senj", from: null }], 1890, 1950, slice, events)), ["wwi?", "flu?"]);
+  eq("a place the Atlas slice does not hold draws nothing", ids(S.eventsAroundStops([{ name: "Atlantis", from: null }], 1890, 1950, slice, events)), []);
+  eq("no stops, or no birth year, draws nothing", [S.eventsAroundStops([], 1890, 1950, slice, events), S.eventsAroundStops([{ name: "Medulin", from: null }], null, 1950, slice, events)], [[], []]);
+  eq("a still-living person's window runs to this year, not past it", ids(S.eventsAroundStops([{ name: "Harare", from: null }], 1951, null, slice, events)), ["hiv", "covid"]);
+  eq("where an event was met is recorded per place, only for places whose window it touches (the 1918 flu: Senj from 1919 yes, from 1935 no)",
+     [S.eventsAroundStops([{ name: "Medulin", from: null }, { name: "Senj", from: 1919 }], 1890, 1950, slice, events).find((e) => e.id === "flu").where.map((w) => w.name),
+      S.eventsAroundStops([{ name: "Medulin", from: null }, { name: "Senj", from: 1935 }], 1890, 1950, slice, events).find((e) => e.id === "flu").where.map((w) => w.name)],
+     [["Medulin", "Senj"], ["Medulin"]]);
+  eq("the journey string and the stops form agree", ids(S.eventsAround({ place: "Medulin → Senj", b: 1890, d: 1950, moves: [{ place: "Senj", y: 1935 }] }, slice, events)),
+     ids(S.eventsAroundStops([{ name: "Medulin", from: null }, { name: "Senj", from: 1935 }], 1890, 1950, slice, events)));
+}
 if (bad) { console.log(`  FAIL  ${bad} of ${n} checks`); process.exit(1); }
 console.log(`  ok    ${n} checks — the story layer draws the living as names and leaves the held out unsaid`);
