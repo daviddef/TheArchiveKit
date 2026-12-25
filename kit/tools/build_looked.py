@@ -252,9 +252,10 @@ def main():
             ap = APL.get(key)
             if pmv and ap and pmv.get("lat") is not None and ap.get("lat") is not None and abs(ap["lat"] - pmv["lat"]) < 0.02 and abs(ap["lon"] - pmv["lon"]) < 0.02:
                 for c in ap.get("collections", []):
-                    if c.get("url") and vol_id(c["url"]) not in seen:
-                        seen.add(vol_id(c["url"]))
-                        vols.append({"id": vol_id(c["url"]), "t": clean(c.get("title", ""), 160), "u": c["url"], "f": c.get("from"), "to": c.get("to")})
+                    cid = vol_id(c["url"]) if c.get("url") else None
+                    if cid and cid not in seen:
+                        seen.add(cid)
+                        vols.append({"id": cid, "t": clean(c.get("title", ""), 160), "u": c["url"], "f": c.get("from"), "to": c.get("to")})
                     elif not c.get("url"):
                         cat_n += 1
                 if vols:
@@ -307,7 +308,7 @@ def main():
         keys = sorted({key_of[t] for t in tags if t in sur_folds})
         text = " ".join([r["src"], r["what"]])
         quoted = " ".join(str(r.get(k, "")) for k in ("src", "what", "url", "waypoint", "key"))
-        vols_hit = sorted({m for m in WP.findall(quoted) if m in wp_place} | ({vol_id(r.get("url"))} & set(wp_place)))
+        vols_hit = sorted({m for m in WP.findall(quoted) if m in wp_place} | ({vol_id(r.get("url"))} - {None} & set(wp_place)))
         places = sorted({t for t in tags if t in place_candidates} | {wp_place[v] for v in vols_hit})
         places_with_books = [k for k in places if k in hold_keys or place_keys_with_vols.get(k, ([],))[0]]
         if not keys and r["outcome"] in ("pending", "blocked") and places_with_books and not any(t.startswith(pf) for pf in NOT_WANTED for t in tags):
