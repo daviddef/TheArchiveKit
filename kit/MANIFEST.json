@@ -49,7 +49,7 @@
   "components/PersonEvTag.astro": "510db6f847ee3ca1bbc76e8fca3f2a7c8d6db0181329adad7e78c0297e83e868",
   "components/PersonEvidence.astro": "66c5c63b3fad9e301145579db9354ef5ff758ae80b3d6400f2ca88956a591a11",
   "components/PersonGlance.astro": "b8c88ad8a2adfec72e52d61179e623b0b603f77c1098c2e49cc809f14f838a16",
-  "components/PersonLooked.astro": "7aab04cbfe6af49910f91a07f9912f6b79d9c61462745e0e490f7cbb8067b8fb",
+  "components/PersonLooked.astro": "f0b34c7b59373d82978e4e9aad4fe86bb43e0b0035eed6bcd24d8593bd91bc4b",
   "components/PersonLore.astro": "674b09d89379af48720a088ec7c094f5704a7e61c4c6c4b1226c6cab7b66755a",
   "components/PersonPage.astro": "cf5e945090d1ed596feea2709a3157279249067e3724e07b216f80318bb21939",
   "components/PersonRootsViews.astro": "b85d5378609a1b278bdd59d459a50c0efa6dd8a7e745ae61bcc650d313e76c86",

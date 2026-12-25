@@ -52,7 +52,7 @@ const hiddenSay = (by) => listJoin(Object.entries(by).map(([c, n]) => `${n} ${(C
                 </div>
                 <div class="plk-meta">
                   {r.years ? <span class="plk-years">{r.years}</span> : null}
-                  {r.when ? <span class="plk-when">{r.when}</span> : null}
+                  {r.when ? <span class="plk-when">(searched {r.when})</span> : null}
                 </div>
                 {r.what ? <p class="plk-what">{r.what}</p> : null}
                 {r.nilnote ? <p class="plk-nilnote">{r.nilnote}</p> : null}
