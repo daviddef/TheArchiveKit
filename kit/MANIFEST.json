@@ -34,7 +34,7 @@
   "components/Fold.astro": "f5b15f2e82faea23a28f21da3d4aa3883abd6598cf91614416fdf4ccab00e875",
   "components/Gallery.astro": "407c204180305c4cb89b19a56accb6cbc69773fa9d0467706543c4a93d33b715",
   "components/Graves.astro": "6c19f4daae5d37ff0c44726c3cac96bacc9f121da226a35efc43f164d0a35855",
-  "components/Households.astro": "282739058fd74cd335928aced6fadb4ba509fe3c90f59561553d99aa440179c5",
+  "components/Households.astro": "123d8e0df896a2dcd7b34dd9abb720c0f71b5cc4533b5f509ef044d3c9ce1825",
   "components/JsonLd.astro": "5d9112b736bd6f17786bd392d10b708b98c2ffe90a4615c75d11b079dc82d9ac",
   "components/LifeStrip.astro": "6e0c39b6b8ee223d7febe3740a9858f7bc6d5f984b46fd4c1df75bcb7e86e1f3",
   "components/LineTree.astro": "1215e1b11167e62e0f9d6693b87a6b71a423638604f5c3279695e81eced6024e",
