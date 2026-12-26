@@ -4,6 +4,8 @@
 
     python3 <kit>/tools/build_looked.py [--root DIR] [--adapter tools/looked_adapter.py] [--atlas DIR]   # write the archive's looked.json (needs the Record Atlas checkout, read-only)
     python3 <kit>/tools/build_looked.py --check [--root DIR] [--adapter ...]                              # offline (CI): looked.json was built from the inputs committed now
+    python3 <kit>/tools/build_looked.py --lint [--root DIR] [--adapter ...]                               # offline (CI): the OUTPUT's own checks only (shape, outcome words, ids, verdicts), for an archive whose register changes too often to hash
+                                                                  [--allow-shorter-living]   # only when the private living list really shrank: a rebuild from fewer names than the stamp in looked.json stops otherwise
 
 Made from Blazevic's tools/build_looked.py (5 Nov 2026) so every archive can use it. WHAT STAYS WITH THE ARCHIVE is its ADAPTER, a small Python file that says
 where its register, people, families, living list and Atlas place data are and turns each into the shape below; nothing else here knows an archive's
@@ -148,6 +150,43 @@ def inputs_stamp():
     return {os.path.relpath(p, ROOT): sha(p) for p in INPUTS}
 
 
+OUTCOMES = ("yield", "nothing", "partial", "blocked", "pending")   # the five words PersonLooked draws; an adapter may add its own in EXTRA_OUTCOMES, and must then draw them
+
+
+def living_guard(prev, now, allow=False):
+    """The living list is a private file the archive's own build can rewrite SHORTER (Falco 146 to 102 names, Mazza 290 to 251, 26 Dec 2026), and a
+    looked.json rebuilt from a shorter list silently refuses fewer rows. Each build stamps how many names it used; a rebuild with fewer than the stamp
+    stops unless the person says the list really shrank. Returns the message to stop with, or None."""
+    if allow or not prev or now >= prev:
+        return None
+    return (f"the living list has {now} names; the looked.json already committed was built from {prev}. A build can rewrite that private list shorter "
+            f"(restore the full one from the archive's main clone, then rebuild), and a shorter list refuses fewer register rows. If the list really shrank, "
+            f"pass --allow-shorter-living.")
+
+
+def lint(d, extra_outcomes=()):
+    """Offline problems in a built looked.json: shape, outcome words, a register id with its underscore stripped, repeated row ids, a nil row with no verdict."""
+    bad, ok = [], set(OUTCOMES) | set(extra_outcomes)
+    for k in ("rows", "places", "surnameKey", "labels", "inputs", "built"):
+        if k not in d:
+            bad.append(f"missing key {k}")
+    seen = set()
+    for r in d.get("rows", []):
+        if r.get("id") in seen:
+            bad.append(f"row id {r.get('id')} appears twice")
+        seen.add(r.get("id"))
+        if r.get("outcome") not in ok:
+            bad.append(f"row {r.get('id')}: outcome {r.get('outcome')!r} is not one the section draws ({', '.join(sorted(ok))})")
+        if r.get("outcome") == "nothing" and (not r.get("nil") or not all(v and v[0] in ("covered", "missed", "unknown") for v in r["nil"].values())):
+            bad.append(f"row {r.get('id')}: a nil row without a verdict for every surname")
+        for f in ("src", "volume", "what"):
+            if re.search(r"\banua\d", str(r.get(f, ""))):
+                bad.append(f"row {r.get('id')}: {f} has «anua…», an Antenati id with its underscore stripped (an_ua…); rebuild with a kit that keeps an underscore inside a word")
+    if "living" not in d:
+        bad.append("NOTE (not a failure until the next rebuild) no `living` stamp: this file was built before the kit counted the living list")
+    return bad
+
+
 def check():
     if not os.path.exists(OUT):
         print("looked.json is missing: run the kit's tools/build_looked.py")
@@ -161,11 +200,27 @@ def check():
         print("\nlooked.json was built from different inputs. Run the kit's `tools/build_looked.py` (it needs the Record Atlas checkout) and commit the result.")
         return 1
     d = jl(OUT)
-    n_nil_bad = [r["id"] for r in d["rows"] if r["outcome"] == "nothing" and not all(v and v[0] in ("covered", "missed", "unknown") for v in r.get("nil", {}).values())]
-    if n_nil_bad:
-        print("  a nil row without a verdict for every surname: " + ", ".join(map(str, n_nil_bad)))
+    probs = lint(d, getattr(A, "EXTRA_OUTCOMES", ()))
+    for m in probs:
+        print("  " + m)
+    if [m for m in probs if not m.startswith("NOTE")]:
         return 1
     print(f"ok    looked.json matches its {len(want)} inputs ({len(d['rows'])} rows, {len(d['places'])} places)")
+    return 0
+
+
+def lint_cmd():
+    """--lint: the output's own checks and nothing about its inputs. For an archive whose register changes too often to hash (Defranceschi's)."""
+    if not os.path.exists(OUT):
+        print("looked.json is missing: run the kit's tools/build_looked.py")
+        return 1
+    d = jl(OUT)
+    probs = lint(d, getattr(A, "EXTRA_OUTCOMES", ()))
+    for m in probs:
+        print("  " + m)
+    if [m for m in probs if not m.startswith("NOTE")]:
+        return 1
+    print(f"ok    looked.json is well formed ({len(d['rows'])} rows, {len(d['places'])} places, {(d.get('living') or {}).get('names', 'no')} living names counted when it was built)")
     return 0
 
 
@@ -177,6 +232,8 @@ def main():
     configure(arg("--root", os.getcwd()), arg("--adapter", os.path.join("tools", "looked_adapter.py")), arg("--atlas"))
     if "--check" in sys.argv:
         return check()
+    if "--lint" in sys.argv:
+        return lint_cmd()
     atlas = atlas_dir()
     if not atlas:
         sys.exit("Record Atlas checkout not found (set RECORD_ATLAS); it is only read")
@@ -189,6 +246,11 @@ def main():
     P = D["people"]
     F = D.get("families") or []
     LV = [{"name": n} for n in (D.get("living_names") or [])]
+    n_living = len({fold(x["name"]) for x in LV if x.get("name")})
+    prev_living = (jl(OUT).get("living") or {}).get("names") if os.path.exists(OUT) else None
+    stop = living_guard(prev_living, n_living, "--allow-shorter-living" in sys.argv)
+    if stop:
+        sys.exit("STOP: " + stop)
     AD = {"places": D["atlas_places"]}
     PM = D.get("place_map") or {}
     APL = {p["id"]: p for p in jl(os.path.join(atlas, "data", "places.json"))["places"]}
@@ -369,6 +431,7 @@ def main():
     out = {"_note": "Built by the kit's tools/build_looked.py from the search register, the people records, the Roots & Routes Atlas place data and the Record Atlas surname catalogue; "
                     "do not edit by hand. Read by the kit's lookedfor.js for the #looked section.",
            "built": datetime.date.today().isoformat(), "catalogueBuilt": cat.get("built"), "inputs": inputs_stamp(),
+           "living": {"names": n_living},
            "surnameKey": surname_key, "labels": {k: label_of[k] for k in sorted(needed)},
            "placeAlias": PLACE_ALIAS, "rows": rows, "places": places, "stats": dict(stats),
            "totals": {"register": len(S["rows"]), "shown": len(rows)}}
