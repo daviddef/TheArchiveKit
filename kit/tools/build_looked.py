@@ -85,7 +85,9 @@ def place_tokens(s):
 
 def clean(t, cap=CAP_TEXT):
     t = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", t or "")
-    t = re.sub(r"[*`_]{1,3}", "", t)
+    t = re.sub(r"[*`]{1,3}", "", t)
+    # an underscore is markdown emphasis only at the edge of a word (_this_); inside one it is part of the word, as in the Antenati id an_ua14439
+    t = re.sub(r"(?<![A-Za-z0-9])_{1,3}(?=\S)|(?<=\S)_{1,3}(?![A-Za-z0-9])", "", t)
     t = re.sub(r"\s+", " ", t).strip()
     if len(t) > cap:
         t = t[:cap].rsplit(" ", 1)[0].rstrip(",;:—-– ") + "…"
@@ -313,6 +315,9 @@ def main():
         places_with_books = [k for k in places if k in hold_keys or place_keys_with_vols.get(k, ([],))[0]]
         if not keys and r["outcome"] in ("pending", "blocked") and places_with_books and not any(t.startswith(pf) for pf in NOT_WANTED for t in tags):
             # wanted at a place, not a search for a name: shown to anyone at the place, in the «not looked yet» box (kit placeOnly)
+            if any(n and n in fold(text) for n in living_names):   # it draws the row's source and volume text, so the living check applies here too
+                stats["refused: the text names a living person"] += 1
+                continue
             quoted_href = r.get("url") or ""
             head, _, tail = r["src"].partition(" \u2014 ")
             rows.append({"id": i, "placeOnly": True, "src": clean(head if tail else r["src"], 120), "volume": clean(tail, 200) if tail else "", "years": "", "span": None,
