@@ -8,6 +8,10 @@
    (In the Atlas / Sent, going live / Not sent yet / Nothing to send, a pill that says it in words and in its outline, not by colour alone; «see it in the Atlas» links to the Atlas PAGE, never claiming the volume's row) and the
    pages the finding went into (the row's `ev`, as links; or «log only»), and the day's tally says «N of M in the Atlas». lib/receipts.client.js
    refreshes the pills at view time; the rows carry data-key and data-state for it. Without `wired` the day is drawn exactly as before.
+   LAYOUT (27 December 2026, «denser»): no date gutter and no label column. A day is a full-width HEADER (the date in the serif, a count, a hairline) with its
+   cards beneath at the full width; the CORRECTED / RESEARCH label is a small chip at the head of the card, a 3px coloured edge says it again, never a column.
+   A row is a tight two-line unit (title + place, then the muted sentence) with its result pill and its Atlas pill together on the right (under the text on a phone),
+   and ONE chip line beneath: at most three chips (the page the row updated, then the people it was found for), the rest under «and N more».
    props: d (a day of buildPulse), logHref, wired */
 import { u } from "../lib/url.js";
 import { CARD, KIND, pagesLabel } from "../lib/pulse.js";
@@ -27,16 +31,24 @@ const long = d.exact ? part(d.iso, { day: "numeric", month: "long", year: "numer
 const mark = { found: ["✅", "Found something"], nil: ["❌", "Nothing found"], partial: ["◐", "Partly read"], blocked: ["⛔", "Blocked"] };
 const qRow = (e) => (e.head + " " + e.more + " " + e.src + " " + e.place).toLowerCase();
 const SHOW = 10;
+/* the ONE chip line under a row shows at most CHIPS chips (the page updated first, one, then the people); the rest fold into «and N more» */
+const CHIPS = 3;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const nCor = d.corrections.length, nRes = d.research.length;
+const dayCount = [nCor ? plural(nCor, "correction", "corrections") : "", nRes ? plural(nRes, "search", "searches") : ""].filter(Boolean).join(" · ");
 /* what the title links to: the record itself, else the page of the archive that tells it, else the log */
 const hrefOf = (e) => e.ext || (e.story ? u(e.story) : u(e.href || logHref));
 const isExt = (e) => !!e.ext;
 ---
 <li class="wn-day" id={"d" + d.key} data-date={d.iso}>
-  <time class="wn-when" datetime={d.key} title={long}>
-    {d.exact && <b>{part(d.iso, { day: "numeric" })}</b>}
-    <span>{part(d.iso, { month: "short" })}</span>
-    <em>{part(d.iso, { year: "numeric" })}</em>
-  </time>
+  <div class="wn-dh">
+    <time class="wn-when" datetime={d.key} title={long}>
+      {d.exact && <b>{part(d.iso, { day: "numeric" })}</b>}
+      <span>{part(d.iso, { month: "long" })}</span>
+      <em>{part(d.iso, { year: "numeric" })}</em>
+    </time>
+    {dayCount && <span class="wn-dc">{dayCount}</span>}
+  </div>
   <ul class="wn-items">
     {d.corrections.map((e) => (
       <li class="wn-item" data-type="corrected" data-q={e.head.toLowerCase()}>
@@ -49,47 +61,56 @@ const isExt = (e) => !!e.ext;
     ))}
     {d.research.length > 0 && (
       <li class="wn-item" data-type="research" data-q={d.research.map(qRow).join(" ")}>
-        <span class="wn-chip2 research"><i aria-hidden="true">{CARD.research.glyph}</i> {CARD.research.label}</span>
         <details class="wn-rday">
-          <summary class="wn-head">{d.summary}{d.used}<span class="wn-tl">{d.tally}{wired && <span class="wn-atl">{d.atlasTally}</span>}</span></summary>
+          <summary class="wn-head"><span class="wn-chip2 research"><i aria-hidden="true">{CARD.research.glyph}</i> {CARD.research.label}</span>{d.summary}{d.used}<span class="wn-tl">{d.tally}{wired && <span class="wn-atl">{d.atlasTally}</span>}</span></summary>
           {d.groups.map((g) => {
             const first = g.rows.slice(0, SHOW), rest = g.rows.slice(SHOW);
-            const rowEl = (e) => (
+            const rowEl = (e) => {
+              /* the chip line: the first updated page, then the people (three chips in all); what does not fit is under «and N more» */
+              const upPages = wired ? e.updated.pages : [];
+              const upShown = upPages.slice(0, 1), upRest = upPages.slice(1);
+              const forShown = e.people.list.slice(0, CHIPS - upShown.length), forRest = e.people.list.slice(CHIPS - upShown.length);
+              return (
               <div class="wn-row" data-q={qRow(e)} data-o={e.kind}>
                 <div class="wn-rt">
                   <a class="wn-ta" href={hrefOf(e)} rel={isExt(e) ? "noopener" : undefined} title={isExt(e) ? "Open the record at its source" : undefined}>{e.title}{isExt(e) && <span class="wn-ext" aria-hidden="true"> ↗</span>}</a>
                   {e.place && <span class="wn-rp">{e.place}</span>}
+                  <span class="wn-rn">{pagesLabel(e.pages)}</span>
                   {e.walked && <span class="wn-rw" title="every entry of the book was read">walked</span>}
-                  {e.story && <a class="wn-told" href={u(e.story)}>{e.head} →</a>}
-                  {e.more && e.more !== e.title && <p class="wn-rm">{e.more}</p>}
+                  {(e.story || (e.more && e.more !== e.title)) && (
+                    <p class="wn-rl">{e.story && <a class="wn-told" href={u(e.story)}>{e.head} →</a>}{e.story && e.more && e.more !== e.title && " "}{e.more && e.more !== e.title && <span class="wn-rm">{e.more}</span>}</p>
+                  )}
                 </div>
-                <div class="wn-rc"><span class={`wn-rs ${e.kind}`} title={KIND[e.kind].note}><i aria-hidden="true">{mark[e.kind][0]}</i> {mark[e.kind][1]}</span></div>
-                <div class="wn-rn">{pagesLabel(e.pages)}</div>
-                {(wired || e.people.list.length > 0 || e.people.nobody) && (
+                <div class="wn-st">
+                  <div class="wn-rc"><span class={`wn-rs ${e.kind}`} title={KIND[e.kind].note}><i aria-hidden="true">{mark[e.kind][0]}</i> {mark[e.kind][1]}</span></div>
+                  {wired && <div class="wn-ax" data-key={e.key} data-state={e.atlas ? e.atlas.state : undefined} hidden={!e.atlas}>
+                    {e.atlas && <span class={`wn-at ${e.atlas.state}`} title={STATE_NOTE[e.atlas.state]}><i aria-hidden="true">{GLYPH[e.atlas.state]}</i> {STATE_LABEL[e.atlas.state]}</span>}
+                    {e.atlas && e.atlas.state === "in-atlas" && e.atlas.href && <a class="wn-seeit" href={e.atlas.href} rel="noopener" title="Opens the Record Atlas page that carries this search; the page, not the volume's own row">see it in the Atlas ↗</a>}
+                    {e.atlas && e.atlas.state === "in-atlas" && otherPages(e.atlas).length > 0 && (
+                      <details class="wn-am"><summary>and {otherPages(e.atlas).length} more {otherPages(e.atlas).length === 1 ? "page" : "pages"}</summary>{otherPages(e.atlas).map((m) => <a href={m[1]} rel="noopener">{m[0].replace(":", " ")} ↗</a>)}</details>
+                    )}
+                  </div>}
+                </div>
+                {((wired && (e.updated.pages.length > 0 || e.updated.logOnly)) || e.people.list.length > 0 || e.people.nobody) && (
                   <div class="wn-rx">
-                    {wired && <div class="wn-ax" data-key={e.key} data-state={e.atlas ? e.atlas.state : undefined} hidden={!e.atlas}>
-                      {e.atlas && <span class={`wn-at ${e.atlas.state}`} title={STATE_NOTE[e.atlas.state]}><i aria-hidden="true">{GLYPH[e.atlas.state]}</i> {STATE_LABEL[e.atlas.state]}</span>}
-                      {e.atlas && e.atlas.state === "in-atlas" && e.atlas.href && <a class="wn-seeit" href={e.atlas.href} rel="noopener" title="Opens the Record Atlas page that carries this search; the page, not the volume's own row">see it in the Atlas ↗</a>}
-                      {e.atlas && e.atlas.state === "in-atlas" && otherPages(e.atlas).length > 0 && (
-                        <details class="wn-am"><summary>and {otherPages(e.atlas).length} more {otherPages(e.atlas).length === 1 ? "page" : "pages"}</summary>{otherPages(e.atlas).map((m) => <a href={m[1]} rel="noopener">{m[0].replace(":", " ")} ↗</a>)}</details>
-                      )}
-                    </div>}
                     {wired && (e.updated.pages.length > 0 || e.updated.logOnly) && (
                       <div class="wn-up"><span class="wn-upl">Updated</span>{e.updated.pages.length > 0
-                        ? e.updated.pages.map((pg) => <a class="wn-pg" href={u(pg[0])} title={pg[1]}>{pg[1]}</a>)
+                        ? <>{upShown.map((pg) => <a class="wn-pg" href={u(pg[0])} title={pg[1]}>{pg[1]}</a>)}
+                          {upRest.length > 0 && <details class="wn-am"><summary>and {upRest.length} more</summary>{upRest.map((pg) => <a class="wn-pg" href={u(pg[0])} title={pg[1]}>{pg[1]}</a>)}</details>}</>
                         : <span class="wn-lo" title="The finding is in the search log only; no page of the archive was changed">log only</span>}</div>
                     )}
                     {e.people.list.length > 0 && (
                       <div class="wn-for"><span class="wn-forl">{e.people.list.length === 1 ? "Found for 1 person" : `Found for ${e.people.list.length} people`}</span>
-                        {e.people.list.slice(0, 5).map((pp) => <a class="wn-pg" href={u(pp[0])} title={pp[1]}>{pp[1]}</a>)}
-                        {e.people.list.length > 5 && <details class="wn-am"><summary>and {e.people.list.length - 5} more</summary>{e.people.list.slice(5).map((pp) => <a class="wn-pg" href={u(pp[0])} title={pp[1]}>{pp[1]}</a>)}</details>}
+                        {forShown.map((pp) => <a class="wn-pg" href={u(pp[0])} title={pp[1]}>{pp[1]}</a>)}
+                        {forRest.length > 0 && <details class="wn-am"><summary>and {forRest.length} more</summary>{forRest.map((pp) => <a class="wn-pg" href={u(pp[0])} title={pp[1]}>{pp[1]}</a>)}</details>}
                       </div>
                     )}
                     {e.people.nobody && <div class="wn-for"><span class="wn-forl" title="The pages were read and no new person came out of them">Read: no new person</span></div>}
                   </div>
                 )}
               </div>
-            );
+              );
+            };
             return (
               <details class="wn-grp" open={g.rows.length <= 12}>
                 <summary><b>{g.name}</b><span class="wn-gs">{g.rows.length} {g.rows.length === 1 ? "entry" : "entries"}{g.found ? ` · ${g.found} found something` : ""}{g.nil ? ` · ${g.nil} nothing found` : ""}</span></summary>
