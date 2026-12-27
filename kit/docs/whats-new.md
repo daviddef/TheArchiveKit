@@ -60,6 +60,16 @@ David: "all What's new pages waste a lot of indentation real estate". The markup
 * **The page head** the archive's layout draws (`.pagehead`: kicker, H1, dek) is tightened on this page only, with `.pagehead:has(~ .wn-tally)`; the words are the archive's own. A layout whose head is a bare `h1`, `.sub` and `.lede` in the wrapper (Luwinski) gets the same treatment through `.wrap > h1:has(~ .wn-tally)` and friends.
 * Two traps met on the way: `lib/scale.css` sets `.dek`, `.lead` and a classless `h2` by selectors that outrank a plain class (`main:not(#st-own) …`), so the compact head and the strip's heading use `:not(#wn-own)` and a class; and a CSS grid track of `auto` let one long unbreakable chip push the whole page 200px wider than a phone when a day was opened (`grid-template-columns:minmax(0,1fr)` on `.wn-items` and `min-width:0` on the cards fix it).
 
+## Phone and tablet (28 December 2026)
+
+Found when the denser page went to all eight archives, and fixed here (`kit/tools/whatsnew_logic.mjs` holds each fix in `npm test`; the page was measured in a browser at 375, 768 and 1280, light and dark):
+
+* **The numbers strip wraps at every width.** At 768px six figures are about 600px of content in a 513px box, and the strip, which scrolled sideways, hid the last one. It now wraps (and stays one row where it fits); each figure is one unit.
+* **The figures agree with their number** ("1 book walked", "1 search", "1 person"; `tiles()` in `lib/pulse.js`, also used by the ribbon's panel).
+* **A link to `#numbers` (or any id below the toolbar) stops below the header and the toolbar.** `.wn-tally ~ [id]` and `.wn-tally ~ * [id]` carry `scroll-margin-top: calc(var(--wn-top) + var(--wn-tally-h) + 8px)`. The script measures the toolbar into `--wn-tally-h` (as it already did into `--wn-bar`, which is kept) on load and on resize; until then the fallback is 96px.
+* **The phone toolbar** is two lines and about 70px (it was 88): the period and the word box on the first, the chips on the second, which scrolls sideways under a fade at its right edge so the next chip peeks out (the period buttons used to share that strip, so only ALL showed). «Last» is dropped from the period buttons on a phone ("7 days", "30 days", "Everything") and stays in the button's name for a screen reader. `data-k`, `data-days`, `data-key`, `data-state` and `.wn-ax` are unchanged.
+* **A correction's «About …» line names at most 8 people** and folds the rest under «and N more» (`.wn-abm`, a `<details>`; every link stays in the page). One Lerena day named about 60.
+
 ## Under each row: the Atlas and the pages updated (optional, 12 November 2026)
 
 An archive can show, under each search row, whether the Record Atlas has it and which of its own pages the finding went into, with a gate that new found rows name one:
