@@ -128,7 +128,7 @@ const pAlt = `Plan: ${pf.caption}`;
                         {i > 0 && <path class="hv-cl" d={`M${cx0 + w / 2} ${Math.round(y - rowH + h)}V${Math.round(y)}`} />}
                         {Array.from({ length: Math.min(6, g.sibs) }, (_, j) => <circle class="hv-sib" cx={cx0 - 24 - j * 16} cy={Math.round(y + h / 2)} r="4.5" />)}
                         <rect class={`hv-card${g.weak ? " hv-weak" : ""}${g.living ? " hv-liv" : ""}`} x={cx0} y={Math.round(y)} width={w} height={h} rx="7" />
-                        <text class="hv-ct" x={cx0 + w / 2} y={Math.round(y + h / 2 + 8)} text-anchor="middle">{g.living ? "living" : g.born}</text>
+                        <text class="hv-ct" x={cx0 + w / 2} y={Math.round(y + h / 2 + 8)} text-anchor="middle">{g.living ? "living" : g.born || "undated"}</text>
                         <text class="hv-cn" x="40" y={Math.round(y + h / 2 + 7)}>{g.gen}</text>
                         {g.hasSpouse && <path class="hv-cl" d={`M${cx0 + w} ${Math.round(y + h / 2)}H${cx0 + w + 34}`} />}
                         {g.hasSpouse && <rect class="hv-card hv-sp" x={cx0 + w + 34} y={Math.round(y)} width="150" height={h} rx="7" />}
