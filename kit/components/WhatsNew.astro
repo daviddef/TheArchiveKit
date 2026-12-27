@@ -112,7 +112,7 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
 
   .wrap > h1:has(~ .wn-tally){font-size:clamp(26px,3.4vw,34px);line-height:1.1}
   .wrap > .sub:has(~ .wn-tally){margin-bottom:8px;font-size:14px;line-height:1.4}
-  .wrap > .lede:not(#wn-own):has(~ .wn-tally){margin-bottom:12px;font-size:14.5px;line-height:1.5;max-width:none}
+  .wrap > .lede.lede:not(#wn-own):has(~ .wn-tally){margin-bottom:12px;font-size:14.5px;line-height:1.5;max-width:none}
 
   /* the toolbar: period, type chips and word box in one sticky block under the site header */
   .wn-tally{position:sticky;top:var(--wn-top);z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 8px;padding:8px 0;background:var(--ground,transparent);border-bottom:1px solid var(--rule);font-family:var(--sans);font-size:14px;color:var(--ink-2)}
