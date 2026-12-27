@@ -113,7 +113,7 @@ async function suite(dir) {
     t("strip-asks-the-guard-again", J(W.peopleOf(without.entries, withG.guard).map((x) => x[0])) === J([DEAD_PATH, "/person/ann-1850/", "/person/zed-1970/"].filter((x) => x !== LIVING_PATH)) || !J(W.peopleOf(without.entries, W.makeGuard(LIVING)).map((x) => x[0])).includes("jane-living"));
     const cor = withG.entries.filter((e) => e.kind === "corrected");
     t("chips-through-pulse", cor.find((e) => e.head === "a correction").wasChip === "the tree says 1887" && cor.find((e) => e.head === "a correction").nowChip === "the register says 1888");
-    t("chips-living-dropped-through-pulse", cor.find((e) => e.head === "another").wasChip === "" && cor.find((e) => e.head === "another").nowChip === "x" && cor.find((e) => e.head === "third").wasChip === "" && cor.find((e) => e.head === "third").nowChip === "");
+    t("chips-living-dropped-through-pulse", cor.find((e) => e.head === "another").wasChip === "" && cor.find((e) => e.head === "another").nowChip === "" && cor.find((e) => e.head === "third").wasChip === "" && cor.find((e) => e.head === "third").nowChip === "");
     t("chips-absent-by-default", P.buildPulse({ searched: [], corrections: [{ when: iso(1), what: "plain" }], today: TODAY }).entries[0].wasChip === "");
     /* 8. THE FEED, from the same filtered entries */
     const items = W.feedEntries(withG, { guard: withG.guard, at: (e) => "https://x.test/whats-new/#d" + e.iso });

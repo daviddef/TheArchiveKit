@@ -144,6 +144,13 @@ const FIELDS = {
   tags: ["tags"],
 };
 
+/* the was / now chips of a correction: SAY BOTH. If the guard withholds either (it names a withheld person or carries a year on or after the living line) neither shows, so a
+   card never says only what the register says and hides what the tree said; the card then shows its sentence alone, as it always did. */
+function bothChips(was, now, guard) {
+  const w = chipOf(was, guard), n = chipOf(now, guard);
+  return w && n ? { wasChip: w, nowChip: n } : (w || n) && !(was && now) ? { wasChip: w, nowChip: n } : { wasChip: "", nowChip: "" };
+}
+
 /**
  * buildPulse({ searched, corrections, worklist, counts, fields, outcomeMap, logHref, correctionsHref, today })
  *   searched / corrections / worklist: the archive's JSON, whatever its shape (see rowsOf)
@@ -213,7 +220,7 @@ export function buildPulse(o = {}) {
     if (!okDate(w) || !what) return;
     entries.push({ iso: w.iso, exact: w.exact, kind: "corrected", order: 100000 + i, head: clip(what, 160), title: clip(what, 160), more: "", src: "", provider: "", ext: "", story: "", href: corHref.replace(/#.*$/, "") + "#" + cids.get(r), walked: false, place: "", pages: "", key: "", atlas: null, updated: { pages: [], logOnly: false }, people: peopleOf(r, guard), tags: [], pg: null, wk: "", snap: null,
       /* v3: the short chips «was: X · now: Y» (the archive's own words, already short; a long or guarded chip is "") */
-      wasChip: chipOf(first(r, F.cwas), guard), nowChip: chipOf(first(r, F.cnow), guard) });
+      ...bothChips(first(r, F.cwas), first(r, F.cnow), guard) });
   });
   /* newest first; within a day, the later row of the log first */
   entries.sort((a, b) => (a.iso < b.iso ? 1 : a.iso > b.iso ? -1 : b.order - a.order));
