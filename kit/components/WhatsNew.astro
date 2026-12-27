@@ -1,7 +1,7 @@
 ---
 /* WHAT'S NEW, the body of the page (kit component since 11 November 2026; first built in the Defranceschi archive, laid out as Record Atlas lays out its own):
-   a tally with small badges, one summary card, then a timeline with a rule down the left, the date on it (day large, month in the accent,
-   year beneath) and a card per change. The day's searches fold into ONE «Research» card that opens onto groups by provider, each with its rows (the source's name linked to its record, the place,
+   one sticky toolbar (period, outcome badges, word box), a count and a slim strip of the archive's numbers, then a timeline: a full-width header per day
+   (the date in the serif, a count, a hairline; no gutter, since 27 December 2026) and a card per change beneath it. The day's searches fold into ONE «Research» card that opens onto groups by provider, each with its rows (the source's name linked to its record, the place,
    a ✅/❌ pill, the pages; see WhatsNewDay.astro); each correction is a card of its own.
    Nothing is written by hand: every line is a row of the archive's search log or corrections list, computed by kit/lib/pulse.js.
    The newest 25 days are open; the rest sit under «Earlier». The badges and the word box filter in the browser.
@@ -42,27 +42,34 @@ const OUTCOME_CHIPS = [
 ];
 const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest || new Date().toISOString().slice(0, 10), exact: false };
 ---
-  <p class="wn-tally" aria-label="Summary">
-    <span><b id="wn-total">{nf(pulse.entries.length)}</b> <span id="wn-span">entries in all</span></span>
-    <span class="wn-periods" id="wn-periods" role="group" aria-label="Period" hidden>
-      <button type="button" class="wn-per" data-days="7" aria-pressed="false">Last 7 days</button>
-      <button type="button" class="wn-per" data-days="30" aria-pressed="false">Last 30 days</button>
-      <button type="button" class="wn-per" data-days="0" aria-pressed="true">Everything</button>
-    </span>
-    <span class="wn-break" aria-hidden="true"></span>
-    <button type="button" class="wn-chip on" data-k="all">All</button>
-    <button type="button" class="wn-chip research" data-k="research" title={CARD.research.note}><i aria-hidden="true">{CARD.research.glyph}</i> {nf(nRes)} searches</button>
-    {OUTCOME_CHIPS.filter(([k]) => (pulse.total[k] || 0) > 0).map(([k, glyph, label, note]) => (
-      <button type="button" class={`wn-chip o-${k}`} data-k={`o:${k}`} title={note}><i aria-hidden="true">{glyph}</i> {nf(pulse.total[k])} {label}</button>
-    ))}
-{nCor > 0 && <button type="button" class="wn-chip corrected" data-k="corrected" title={CARD.corrected.note}><i aria-hidden="true">{CARD.corrected.glyph}</i> {nf(nCor)} corrected</button>}
+  <div class="wn-tally" role="group" aria-label="Summary and filters">
+    <div class="wn-scroll">
+      <span class="wn-periods" id="wn-periods" role="group" aria-label="Period" hidden>
+        <button type="button" class="wn-per" data-days="7" aria-pressed="false">Last 7 days</button>
+        <button type="button" class="wn-per" data-days="30" aria-pressed="false">Last 30 days</button>
+        <button type="button" class="wn-per" data-days="0" aria-pressed="true">Everything</button>
+      </span>
+      <span class="wn-chips">
+        <button type="button" class="wn-chip on" data-k="all">All</button>
+        <button type="button" class="wn-chip research" data-k="research" title={CARD.research.note}><i aria-hidden="true">{CARD.research.glyph}</i> {nf(nRes)} searches</button>
+        {OUTCOME_CHIPS.filter(([k]) => (pulse.total[k] || 0) > 0).map(([k, glyph, label, note]) => (
+          <button type="button" class={`wn-chip o-${k}`} data-k={`o:${k}`} title={note}><i aria-hidden="true">{glyph}</i> {nf(pulse.total[k])} {label}</button>
+        ))}
+        {nCor > 0 && <button type="button" class="wn-chip corrected" data-k="corrected" title={CARD.corrected.note}><i aria-hidden="true">{CARD.corrected.glyph}</i> {nf(nCor)} corrected</button>}
+      </span>
+    </div>
     <label class="wn-find"><span class="wn-sr">Filter the list by a word</span><input type="search" id="wn-q" placeholder={tries ? "Filter: " + tries : "Filter by a word"} autocomplete="off" /></label>
-  </p>
+  </div>
+
+  <div class="wn-meta">
+    <span class="wn-n"><b id="wn-total">{nf(pulse.entries.length)}</b> <span id="wn-span">entries in all</span></span>
+    <p class="wn-count" id="wn-count" aria-live="polite"></p>
+  </div>
 
   <section class="wn-sum" id="numbers" aria-label="The archive in numbers">
-    <h2>The archive in numbers</h2>
+    <h2 class="wn-sh">The archive in numbers</h2>
     <p class="wn-figs">
-      {tiles(pulse).map(([n, l]) => <span><b>{n}</b> {l}</span>)}
+      {tiles(pulse).map(([n, l, t]) => <span title={t}><b>{n}</b> {l}</span>)}
     </p>
   </section>
   {wired && (
@@ -70,7 +77,6 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
       <span class="wn-asof-t">{pulse.atlas ? `Record Atlas status as of ${asOf}, when this page was built.` : ""}</span>
     </p>
   )}
-  <p class="wn-count" id="wn-count" aria-live="polite"></p>
 
   <ol class="wn-line" id="wn-list">
     {recent.map((d) => <WhatsNewDay d={d} logHref={logHref} wired={wired} />)}
@@ -92,10 +98,26 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
 
 
 <style is:global>
-  .wn-tally{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 20px;font-family:var(--sans);font-size:14px;color:var(--ink-2)}
+  /* LAYOUT (27 December 2026, «denser»). One toolbar (period, type chips, word box) that sticks under the site header; the date a full-width header,
+     not a gutter; the label a chip in the card's head, not a column; a research row two lines with its pills on the right. The colours are the
+     page's own variables; the two status colours (green for a search, ochre for a correction) are the only literals and are set for both themes. */
+  :root{--wn-ok:#2f7a52;--wn-ok-line:#2f7a52;--wn-ok-text:#1a7a46;--wn-bad:#a5342a;--wn-top:53px;--wn-bar:96px}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--wn-ok:#7fcf9f;--wn-ok-line:#3f8f63;--wn-ok-text:#7fcf9f;--wn-bad:#eb9a92}}
+  :root[data-theme="dark"]{--wn-ok:#7fcf9f;--wn-ok-line:#3f8f63;--wn-ok-text:#7fcf9f;--wn-bad:#eb9a92}
+
+  /* the page head the archive's layout draws (kicker, H1, dek) is tightened on this page only: it is the sibling before the toolbar */
+  .pagehead:has(~ .wn-tally){padding:20px 0 12px;margin-bottom:10px}
+  .pagehead:has(~ .wn-tally) h1{font-size:clamp(26px,3.4vw,34px);line-height:1.1;margin-top:6px}
+  .pagehead:not(#wn-own):has(~ .wn-tally) .dek.dek{margin-top:8px;font-size:14.5px;line-height:1.5;max-width:none}
+
+  /* the toolbar: period, type chips and word box in one sticky block under the site header */
+  .wn-tally{position:sticky;top:var(--wn-top);z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 8px;padding:8px 0;background:var(--ground,transparent);border-bottom:1px solid var(--rule);font-family:var(--sans);font-size:14px;color:var(--ink-2)}
   .wn-tally b{color:var(--ink)}
-  .wn-break{flex-basis:100%;height:0}
-  .wn-periods{display:inline-flex;border:1px solid var(--rule-strong);border-radius:999px;overflow:hidden}
+  .wn-scroll{display:contents}
+  .wn-periods{order:1;display:inline-flex;flex:none;border:1px solid var(--rule-strong);border-radius:999px;overflow:hidden}
+  .wn-find{order:2;margin-left:auto}
+  .wn-chips{order:3;flex:1 0 100%;min-width:0;display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 28px 2px 1px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+  .wn-chips::-webkit-scrollbar{display:none}
   .wn-periods[hidden],.wn-chip[hidden],.wn-older[hidden]{display:none}
   .wn-per{font-family:var(--sans);font-size:13px;line-height:1;padding:8px 13px;border:0;border-radius:0;background:transparent;color:var(--ink-2);cursor:pointer;white-space:nowrap}
   .wn-per+.wn-per{border-left:1px solid var(--rule-strong)}
@@ -103,52 +125,99 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
   .wn-per[aria-pressed="true"]{background:var(--accent-wash);color:var(--accent);font-weight:600}
   .wn-per:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
   .wn-chip,.wn-chip2{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;line-height:1;
-    padding:5px 9px 5px 8px;border-radius:999px;border:1px solid var(--rule-strong);color:var(--ink-2);background:var(--panel,transparent);white-space:nowrap}
+    padding:5px 9px 5px 8px;border-radius:999px;border:1px solid var(--rule-strong);color:var(--ink-2);background:var(--panel,transparent);white-space:nowrap;flex:none}
   .wn-chip{cursor:pointer}
   .wn-chip i,.wn-chip2 i{font-style:normal;font-size:12px}
   .wn-chip:hover{border-color:var(--accent);color:var(--accent)}
   .wn-chip.on{background:var(--accent-wash);border-color:var(--accent);color:var(--accent)}
-  .wn-chip.research,.wn-chip2.research{color:#2f7a52;border-color:#2f7a52}
-  .wn-chip.research.on{background:rgba(47,122,82,.12)}
-  .wn-chip.corrected,.wn-chip2.corrected{color:#8a5a12;border-color:#b98a3e}
-  .wn-chip.corrected.on{background:rgba(185,138,62,.14)}
-  .wn-find{margin-left:auto}
-  .wn-find input{font-family:var(--sans);font-size:13px;padding:7px 12px;width:min(260px,100%);border:1px solid var(--rule);border-radius:999px;background:var(--panel);color:var(--ink)}
+  .wn-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .wn-chip.research,.wn-chip2.research{color:var(--wn-ok-text);border-color:var(--wn-ok-line)}
+  .wn-chip.research.on{background:var(--accent-wash)}
+  .wn-chip.corrected,.wn-chip2.corrected{color:var(--ochre,#8a5a12);border-color:var(--ochre,#b98a3e)}
+  .wn-chip.corrected.on{background:var(--accent-wash)}
+  .wn-find input{font-family:var(--sans);font-size:13px;padding:7px 12px;width:min(260px,100%);border:1px solid var(--rule-strong);border-radius:999px;background:var(--panel);color:var(--ink)}
+  .wn-find input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   .wn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-  .wn-sum{margin:0 0 26px;padding:16px 20px;border:1px solid var(--rule);border-radius:12px;background:var(--panel,transparent)}
-  .wn-sum h2{margin:0 0 6px;font-family:var(--serif);font-size:20px;line-height:1.2;color:var(--ink);font-weight:700;letter-spacing:0;text-transform:none}
-  .wn-figs{margin:0;display:flex;flex-wrap:wrap;gap:4px 18px;font-family:var(--sans);font-size:13.5px;color:var(--ink-2)}
-  .wn-figs b{font-family:var(--serif);font-size:17px;color:var(--ink);font-weight:700;margin-right:2px}
-  .wn-count{font-family:var(--sans);font-size:12.5px;color:var(--ink-3);margin:-12px 0 12px;min-height:1.2em}
+  /* the count under the toolbar, and the archive in numbers as one slim strip */
+  .wn-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:0 0 8px;font-family:var(--sans);font-size:13px;color:var(--ink-2)}
+  .wn-meta b{color:var(--ink)}
+  .wn-count{margin:0;font-family:var(--sans);font-size:12.5px;color:var(--ink-3);min-height:0}
+  .wn-sum{display:flex;align-items:baseline;gap:4px 16px;margin:0 0 14px;padding:7px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--panel,transparent)}
+  .wn-sum .wn-sh{flex:none;margin:0;font-family:var(--mono);font-size:10.5px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
+  .wn-figs{margin:0;min-width:0;flex:1;display:flex;flex-wrap:nowrap;gap:2px 18px;overflow-x:auto;scrollbar-width:none;font-family:var(--sans);font-size:13px;color:var(--ink-2);white-space:nowrap}
+  .wn-figs::-webkit-scrollbar{display:none}
+  .wn-figs span{flex:none}
+  .wn-figs b{font-family:var(--serif);font-size:16px;color:var(--ink);font-weight:700;margin-right:2px}
+  .wn-asof{margin:0 0 10px;font-family:var(--sans);font-size:12.5px;color:var(--ink-3)}
+  .wn-asof[hidden]{display:none}
 
-  /* the timeline: a rule down the left, the date on it, a card per change */
-  .wn-line{list-style:none;margin:0;padding:0;position:relative}
-  .wn-line::before{content:"";position:absolute;left:41px;top:6px;bottom:6px;width:2px;background:var(--rule)}
-  .wn-day{display:grid;grid-template-columns:84px minmax(0,1fr);gap:0 18px;padding-bottom:22px}
+  /* the timeline: a day is a header across the page (date, count, hairline), its cards beneath at the full width */
+  .wn-line{list-style:none;margin:0;padding:0}
+  .wn-day{display:block;padding:0 0 12px;scroll-margin-top:calc(var(--wn-top) + var(--wn-bar) + 8px)}
   .wn-day[hidden],.wn-item[hidden],.wn-row[hidden]{display:none}
-  .wn-when{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1.05;padding-top:2px;background:var(--ground,transparent);align-self:start}
-  .wn-when b{font-family:var(--serif);font-size:30px;font-weight:700;color:var(--ink)}
-  .wn-when span{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-top:2px}
-  .wn-when em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-top:2px}
-  .wn-items{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-  .wn-item{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;background:var(--panel,transparent);border:1px solid var(--rule);border-radius:10px;transition:border-color .15s,transform .15s}
-  .wn-item:hover{border-color:var(--accent);transform:translateX(2px)}
-  .wn-item .wn-chip2{flex:none;margin-top:3px;min-width:92px;justify-content:center}
-  .wn-head{font-family:var(--serif);font-size:17px;line-height:1.45;color:var(--ink);text-decoration:none}
+  .wn-dh{display:flex;align-items:baseline;gap:4px 12px;margin:2px 0 6px}
+  .wn-dh::after{content:"";order:3;flex:1;height:1px;min-width:12px;background:var(--rule);align-self:center}
+  .wn-when{display:inline-flex;align-items:baseline;gap:.28em;font-family:var(--serif);font-size:20px;line-height:1.2;color:var(--ink)}
+  .wn-when b{font-weight:700}
+  .wn-when span{font-weight:700}
+  .wn-when em{font-style:normal;font-weight:400;color:var(--ink-2)}
+  .wn-dc{order:2;font-family:var(--sans);font-size:12.5px;color:var(--ink-3);white-space:nowrap}
+  .wn-items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+  .wn-item{--wn-edge:var(--rule-strong);position:relative;min-width:0;padding:8px 14px 9px;line-height:1.35;background:var(--panel,transparent);border:1px solid var(--rule);border-left:3px solid var(--wn-edge);border-radius:8px;transition:border-color .15s,transform .15s}
+  .wn-item[data-type="research"]{--wn-edge:var(--wn-ok-line)}
+  .wn-item[data-type="corrected"]{--wn-edge:var(--ochre,#b98a3e)}
+  .wn-item:hover{border-color:var(--accent);border-left-color:var(--wn-edge);transform:translateX(2px)}
+  .wn-item .wn-chip2{margin-right:8px;padding:3px 7px 3px 6px;font-size:10px;vertical-align:2px;position:relative;top:-1px}
+  .wn-head{font-family:var(--serif);font-size:17px;line-height:1.4;color:var(--ink);text-decoration:none}
   a.wn-head:hover{color:var(--accent)}
   .wn-go{color:var(--accent);white-space:nowrap}
-  .wn-about{display:block;margin-top:2px;font-size:13px;color:var(--ink-2,var(--ink))}
+  .wn-about{display:block;margin-top:2px;font-family:var(--sans);font-size:13px;color:var(--ink-2,var(--ink))}
   .wn-about a{color:var(--accent);text-decoration:none}
   .wn-about a:hover{text-decoration:underline}
   .wn-tl{font-family:var(--sans);font-size:12.5px;color:var(--ink-3);margin-left:2px}
   .wn-atl{color:var(--ink-2)}
-  .wn-asof{margin:-14px 0 18px;font-family:var(--sans);font-size:12.5px;color:var(--ink-3)}
-  .wn-asof[hidden]{display:none}
-  /* the second line under a row: the Atlas state, then the pages the finding went into */
-  .wn-rx{flex:1 1 16rem;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:1px 0 2px;font-size:12.5px;color:var(--ink-3)}
-  .wn-rx:empty{display:none}
-  .wn-ax{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+  .wn-rday{min-width:0}
+  .wn-rday>summary{cursor:pointer;text-transform:none;letter-spacing:0}
+  .wn-rday>summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
+  /* a provider's group: a ruled one-line header with its tally, the rows flush beneath it */
+  .wn-grp{margin:8px 0 0;font-family:var(--sans);border-top:1px solid var(--rule)}
+  .wn-grp>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;padding:7px 0 3px;font-size:14px;text-transform:none;letter-spacing:0}
+  .wn-grp>summary::-webkit-details-marker{display:none}
+  .wn-grp>summary::before{content:"\25B8";color:var(--ink-3);flex:none;width:.9em}
+  .wn-grp[open]>summary::before{content:"\25BE"}
+  .wn-grp>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+  .wn-grp>summary b{font-weight:700;color:var(--ink)}
+  .wn-gs{font-size:12.5px;color:var(--ink-3)}
+  .wn-rows{padding:0 0 4px}
+  /* a research row: line 1 the source and the place, line 2 the muted sentence; the result and the Atlas state sit together on the right (under the text on a phone), then ONE chip line */
+  .wn-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 14px;align-items:start;padding:6px 0;border-top:1px solid var(--rule);font-size:14px;font-family:var(--sans)}
+  .wn-rows>.wn-row:first-child{border-top:0}
+  .wn-rt{grid-column:1;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+  .wn-st{grid-column:2;grid-row:1;justify-self:end;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:3px 6px;max-width:25rem}
+  .wn-rc{flex:none}
+  .wn-rx{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 6px;min-width:0;font-size:12.5px;color:var(--ink-3)}
+  .wn-rt a.wn-ta{font-family:var(--sans);font-size:14px;font-weight:600;line-height:1.4;color:var(--accent);text-decoration:none}
+  .wn-rt a.wn-ta:hover{text-decoration:underline}
+  .wn-ext{font-weight:400;font-size:12px}
+  .wn-rp{margin-left:8px;font-size:12.5px;font-weight:400;color:var(--ink-3)}
+  .wn-rn{margin-left:8px;font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .wn-rn:empty{display:none}
+  .wn-told{font-size:12.5px;font-weight:400;color:var(--accent);text-decoration:none}
+  .wn-told::before{content:"\A";white-space:pre}
+  .wn-told:hover{text-decoration:underline}
+  .wn-rw{margin-left:8px;font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--rule);border-radius:3px;padding:1px 5px}
+  .wn-rm{display:inline;margin:0 0 0 .4em;font-size:13px;font-weight:400;line-height:1.5;color:var(--ink-3)}
+  .wn-rm::before{content:"\A";white-space:pre}
+  .wn-told + .wn-rm::before{content:none}
+  .wn-rs{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--rule);font-size:11.5px;font-weight:600;color:var(--ink);white-space:nowrap}
+  .wn-rs i{font-style:normal;font-size:11px}
+  .wn-rs.found{background:rgba(31,157,85,.14);border-color:rgba(31,157,85,.5)}
+  .wn-rs.nil{background:var(--accent-wash,rgba(31,92,107,.1));border-color:var(--accent)}
+  .wn-rs.partial{background:rgba(185,138,62,.14);border-color:rgba(185,138,62,.55)}
+  .wn-rs.blocked{background:rgba(192,57,43,.12);border-color:rgba(192,57,43,.5)}
+  /* the Atlas state: the pill, then its links, set in the same right-hand cluster as the result */
+  .wn-ax{display:contents}
   .wn-ax[hidden]{display:none}
   .wn-at{display:inline-flex;align-items:center;gap:4px;padding:0 8px;border-radius:999px;border:1px solid var(--rule-strong,var(--rule));font-size:11.5px;font-weight:600;line-height:1.7;color:var(--ink-2);text-decoration:none;white-space:nowrap;background:transparent}
   .wn-at i{font-style:normal;font-size:11px}
@@ -157,84 +226,61 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
   .wn-at.going-live{border-style:dashed;border-color:var(--accent);color:var(--ink-2)}
   .wn-at.not-sent{border-style:dotted;color:var(--ink-3)}
   .wn-at.nothing-to-send{border-color:transparent;padding-left:0;font-weight:400;color:var(--ink-3)}
-  .wn-am{font-size:12px}.wn-am>summary{cursor:pointer;display:inline;color:var(--accent)}
+  .wn-am{font-size:12px;min-width:0}.wn-am>summary{cursor:pointer;display:inline;color:var(--accent)}
+  .wn-am[open]{flex:1 0 100%}
   .wn-am a{margin-left:8px;color:var(--accent);text-decoration:none}.wn-am a:hover{text-decoration:underline}
-  .wn-up{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;min-width:0;max-width:100%}
-  .wn-upl{font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
-  .wn-pg{display:inline-block;max-width:min(36ch,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;padding:0 7px;border-radius:4px;border:1px solid var(--rule);font-size:12px;line-height:1.6;color:var(--accent);text-decoration:none}
-  .wn-for{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;min-width:0;max-width:100%}
-  .wn-forl{font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+  .wn-st .wn-am a{display:inline-block;margin:2px 0 0 8px}
+  /* the chip line: «Updated» and «Found for N people» flow as one line (their wrappers step aside) */
+  .wn-up,.wn-for{display:contents}
+  .wn-upl,.wn-forl{font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+  .wn-up + .wn-for > .wn-forl{margin-left:8px}
+  .wn-pg{display:inline-block;flex:0 1 auto;min-width:0;max-width:min(30ch,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;padding:0 7px;border-radius:4px;border:1px solid var(--rule);font-size:12px;line-height:1.6;color:var(--accent);text-decoration:none}
   .wn-pg:hover{border-color:var(--accent);text-decoration:underline}
   .wn-lo{font-size:12px;font-style:italic;color:var(--ink-3)}
-  .wn-rday{flex:1;min-width:0}
-  .wn-rday>summary{cursor:pointer}
-  /* a provider's group: a ruled header with its tally, rows in three aligned columns (as Record Atlas lays out a research day) */
-  .wn-grp{margin:10px 0 0;font-family:var(--sans);border-top:1px solid var(--rule)}
-  .wn-grp>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:9px 0 6px;font-size:14.5px}
-  .wn-grp>summary::-webkit-details-marker{display:none}
-  .wn-grp>summary::before{content:"\25B8";color:var(--ink-3);width:1em;flex:none}
-  .wn-grp[open]>summary::before{content:"\25BE"}
-  .wn-grp>summary b{font-weight:700;color:var(--ink)}
-  .wn-gs{font-size:12.5px;color:var(--ink-3)}
-  .wn-rows{padding:0 0 6px 1em}
-  .wn-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:6px 0;border-top:1px solid var(--rule);font-size:14px;font-family:var(--sans)}
-  .wn-rows>.wn-row:first-child{border-top:0}
-  .wn-rt{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
-  .wn-rc{flex:none}
-  .wn-rt a.wn-ta{font-family:var(--sans);font-size:14px;font-weight:600;line-height:1.4;color:var(--accent);text-decoration:none}
-  .wn-rt a.wn-ta:hover{text-decoration:underline}
-  .wn-ext{font-weight:400;font-size:12px}
-  .wn-rp{margin-left:8px;font-size:12.5px;font-weight:400;color:var(--ink-3)}
-  .wn-told{margin-left:8px;font-size:12.5px;font-weight:400;color:var(--accent);text-decoration:none;display:inline-block;max-width:100%;vertical-align:bottom}
-  .wn-told:hover{text-decoration:underline}
-  .wn-rw{margin-left:8px;font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--rule);border-radius:3px;padding:1px 5px}
-  .wn-rm{margin:3px 0 0;font-size:13px;font-weight:400;line-height:1.5;color:var(--ink-3)}
-  .wn-rs{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--rule);font-size:11.5px;font-weight:600;color:var(--ink);white-space:nowrap}
-  .wn-rs i{font-style:normal;font-size:11px}
-  .wn-rs.found{background:rgba(31,157,85,.14);border-color:rgba(31,157,85,.5)}
-  .wn-rs.nil{background:var(--accent-wash,rgba(31,92,107,.1));border-color:var(--accent)}
-  .wn-rs.partial{background:rgba(185,138,62,.14);border-color:rgba(185,138,62,.55)}
-  .wn-rs.blocked{background:rgba(192,57,43,.12);border-color:rgba(192,57,43,.5)}
   /* the outcome chips take their colour from the row pill they filter to, so the chip and the pill read as one thing.
      Colour is never the only signal: each chip carries its glyph and its words, as the pills do. */
-  .wn-chip.o-found{color:#1a7a46;border-color:rgba(31,157,85,.55)}
-  .wn-chip.o-found.on{background:rgba(31,157,85,.14);border-color:rgba(31,157,85,.75);color:#146036}
+  .wn-chip.o-found{color:var(--wn-ok-text);border-color:var(--wn-ok-line)}
+  .wn-chip.o-found.on{background:rgba(31,157,85,.14);border-color:var(--wn-ok-line)}
   .wn-chip.o-nil{color:var(--accent);border-color:var(--accent)}
   .wn-chip.o-nil.on{background:var(--accent-wash,rgba(31,92,107,.1))}
-  .wn-chip.o-partial{color:#8a5a12;border-color:rgba(185,138,62,.6)}
+  .wn-chip.o-partial{color:var(--ochre,#8a5a12);border-color:var(--ochre,rgba(185,138,62,.6))}
   .wn-chip.o-partial.on{background:rgba(185,138,62,.16)}
-  .wn-chip.o-blocked{color:#a5342a;border-color:rgba(192,57,43,.55)}
+  .wn-chip.o-blocked{color:var(--wn-bad);border-color:var(--wn-bad)}
   .wn-chip.o-blocked.on{background:rgba(192,57,43,.13)}
-  .wn-rn{flex:none;font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .wn-rn:empty{display:none}
   .wn-more{margin:0;border-top:1px solid var(--rule)}
-  .wn-more>summary{cursor:pointer;padding:7px 0;font-size:13px;color:var(--accent)}
+  .wn-more>summary{cursor:pointer;padding:6px 0;font-size:13px;color:var(--accent)}
   .wn-grp[hidden]{display:none}
   .wn-older{margin-top:6px}
-  .wn-older>summary{cursor:pointer;padding:12px 0 16px;font-family:var(--sans);font-size:13.5px;color:var(--accent);font-weight:600}
+  .wn-older>summary{cursor:pointer;padding:10px 0 14px;font-family:var(--sans);font-size:13.5px;color:var(--accent);font-weight:600}
   .wn-foot{margin-top:10px;padding:18px 20px;border-radius:12px;background:var(--accent-wash);border:1px solid var(--rule);max-width:64ch}
   .wn-warm{margin:0 0 6px;font-family:var(--serif);font-size:18px;line-height:1.45;color:var(--ink)}
   .wn-cap{margin:0;font-family:var(--sans);font-size:12.5px;color:var(--ink-3)}
-  @media (prefers-color-scheme:dark){
-    .wn-chip.research,.wn-chip2.research{color:#7fcf9f;border-color:#3f8f63}
-    .wn-chip.research.on{background:rgba(127,207,159,.12)}
-    .wn-chip.corrected,.wn-chip2.corrected{color:#e6bd7c;border-color:#9a7430}
-    .wn-chip.o-found{color:#7fcf9f;border-color:#3f8f63}
-    .wn-chip.o-found.on{background:rgba(127,207,159,.12);color:#9fdfb7}
-    .wn-chip.o-partial{color:#e6bd7c;border-color:#9a7430}
-    .wn-chip.o-blocked{color:#eb9a92;border-color:#8f3f3a}
-    .wn-chip.o-blocked.on{background:rgba(235,154,146,.12)}
-  }
   @media (prefers-reduced-motion:reduce){.wn-item{transition:none}.wn-item:hover{transform:none}}
-  @media (max-width:640px){
-    .wn-line::before{display:none}
-    .wn-day{grid-template-columns:1fr;gap:8px}
-    .wn-when{flex-direction:row;align-items:baseline;gap:6px;padding:0}
-    .wn-when b{font-size:22px}
-    .wn-when em{margin:0}
-    .wn-item{flex-direction:column;gap:8px}
-    .wn-item .wn-chip2{margin-top:0}
-    .wn-find{margin-left:0;width:100%}.wn-find input{width:100%}
+  /* under 900px the result and the Atlas state drop beneath the text (a tablet's card is too narrow for a second column) */
+  @media (max-width:900px){
+    .wn-row{grid-template-columns:minmax(0,1fr)}
+    .wn-st{grid-column:1;grid-row:auto;justify-self:start;justify-content:flex-start;max-width:none}
+  }
+  /* a phone: the toolbar is two rows (the word box, then ONE scrolling row of period and chips); the page itself never scrolls sideways */
+  @media (max-width:720px){
+    .pagehead:has(~ .wn-tally){padding:12px 0 8px;margin-bottom:6px}
+    .pagehead:has(~ .wn-tally) h1{font-size:26px;margin-top:4px}
+    .pagehead:not(#wn-own):has(~ .wn-tally) .dek.dek{font-size:13.5px;line-height:1.45;margin-top:6px}
+    .wn-tally{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px;padding:6px 0}
+    .wn-find{order:1;margin:0;width:100%}.wn-find input{width:100%;box-sizing:border-box}
+    .wn-scroll{display:flex;order:2;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;padding:3px 28px 3px 2px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+    .wn-scroll::-webkit-scrollbar{display:none}
+    .wn-periods{order:0}
+    .wn-chips{display:contents}
+    .wn-sum{flex-direction:column;gap:3px;padding:6px 10px}
+    .wn-figs{width:100%;flex:none;padding-right:28px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+    .wn-when{font-size:18px}
+    .wn-item{padding:7px 11px 8px}
+    .wn-row{padding:5px 0;gap:2px 10px}
+    .wn-rt,.wn-rt a.wn-ta{line-height:1.3}
+    .wn-rm{font-size:12.5px;line-height:1.4}
+    .wn-pg{max-width:min(23ch,100%)}
+    .wn-head{font-size:16px}
   }
 </style>
 <script is:inline>
@@ -244,6 +290,15 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
     var items=[].slice.call(document.querySelectorAll(".wn-item")), days=[].slice.call(document.querySelectorAll(".wn-day")), chips=[].slice.call(document.querySelectorAll(".wn-chip"));
     var box=document.getElementById("wn-periods"), pers=[].slice.call(box.querySelectorAll(".wn-per")), total=document.getElementById("wn-total"), span=document.getElementById("wn-span");
     var olderOpen=false;
+    /* the toolbar sticks under the site header, so it needs the header's real height (0 where the header scrolls away), and a link to a day needs both to stop below them */
+    var hdr=document.querySelector("header.site")||document.querySelector("body>header"), tb=document.querySelector(".wn-tally"), rootEl=document.documentElement;
+    function geo(){
+      var cs=hdr&&getComputedStyle(hdr), top=cs&&(cs.position==="sticky"||cs.position==="fixed")?Math.round(hdr.getBoundingClientRect().height):0;
+      rootEl.style.setProperty("--wn-top",top+"px");
+      if(tb)rootEl.style.setProperty("--wn-bar",Math.round(tb.getBoundingClientRect().height)+"px");
+    }
+    window.addEventListener("resize",geo);
+    if(typeof ResizeObserver==="function"){ var ro=new ResizeObserver(geo); if(hdr)ro.observe(hdr); if(tb)ro.observe(tb); }
     /* a day is counted from the reader's own date: «the last 7 days» is today and the six before it, however long ago the page was built */
     var now=new Date(), today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5;
     function dayOf(el){ return Date.parse(el.closest(".wn-day").getAttribute("data-date")+"T00:00:00Z")/864e5; }
@@ -326,7 +381,7 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
       var det=t.querySelector(".wn-rday"); if(det)det.open=true; var o=t.closest("#wn-older2"); if(o){o.hidden=false; o.open=true;}
       t.scrollIntoView();
     }
-    per=some(7)?7:some(30)?30:0; kept=per; box.hidden=false; run(); openDay();
+    per=some(7)?7:some(30)?30:0; kept=per; box.hidden=false; geo(); run(); openDay();
     window.addEventListener("hashchange",openDay);
   })();
 </script>
