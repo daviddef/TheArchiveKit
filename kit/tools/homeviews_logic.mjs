@@ -137,6 +137,7 @@ ok(`every class selector in the style begins hv- (${new Set(sel).size} classes)`
 ok("no class is written bare for the page to clash with", !/\bclass="(?!hv-)/.test(markup));
 ok("colour is tokens with a fallback, both themes", /var\(--ink, /.test(css) && /prefers-color-scheme: dark/.test(css) && /data-theme="dark"/.test(css));
 ok("the row is a scroll-snap box of its own on a phone", /\.hv-scroll \{[^}]*overflow-x: auto[^}]*scroll-snap-type: x mandatory/.test(css));
+ok("the scroll box and each tile are positioned, so the visually hidden text cannot widen the page", /\.hv-scroll \{ position: relative/.test(css) && /\.hv-tile \{[^}]*position: relative/.test(css));
 ok("two by two on a tablet, four across on a desktop", /min-width: 620px[\s\S]*repeat\(2,/.test(css) && /min-width: 1000px[\s\S]*repeat\(4,/.test(css));
 ok("a visible focus on the link, the scroller and the slider", /\.hv-a:focus-visible/.test(css) && /\.hv-scroll:focus-visible/.test(css) && /\.hv-sl input:focus-visible/.test(css));
 ok("the slider does not animate", !/transition[^;]*;[^}]*hv-slide/.test(css) && /prefers-reduced-motion: no-preference/.test(css));

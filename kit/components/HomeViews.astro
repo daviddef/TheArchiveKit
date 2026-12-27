@@ -240,11 +240,11 @@ const pAlt = `Plan: ${pf.caption}`;
   .hv-lede { margin: 6px 0 0; font-size: 15.5px; line-height: 1.5; color: var(--ink-2, inherit); max-width: 70ch; }
 
   /* the row: a sideways scroller on a phone, two by two on a tablet, four across on a desktop. The page itself never scrolls sideways. */
-  .hv-scroll { max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: 2px 2px 10px;
+  .hv-scroll { position: relative; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: 2px 2px 10px;
                -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
   .hv-scroll:focus-visible { outline: 2px solid var(--accent-2, var(--accent, #1F5C6B)); outline-offset: 2px; border-radius: 4px; }
   .hv-row { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: min(78%, 300px); gap: 12px; }
-  .hv-tile { --hv-c: var(--hv-orbit); scroll-snap-align: start; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .hv-tile { --hv-c: var(--hv-orbit); position: relative; scroll-snap-align: start; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
   .hv-compass { --hv-c: var(--hv-compass); } .hv-orbit { --hv-c: var(--hv-orbit); } .hv-canvas { --hv-c: var(--hv-canvas); } .hv-plan { --hv-c: var(--hv-plan); }
   @media (min-width: 620px) {
     .hv-scroll { overflow-x: visible; scroll-snap-type: none; padding-bottom: 0; }
@@ -264,6 +264,7 @@ const pAlt = `Plan: ${pf.caption}`;
   .hv-cap { padding: 0 12px; font-size: 14.5px; line-height: 1.45; color: var(--ink, inherit); flex: 1 1 auto; }
   .hv-go { padding: 0 12px; font-family: var(--sans, system-ui); font-size: 13.5px; font-weight: 600; color: var(--hv-c); }
   .hv-a:hover .hv-go { text-decoration: underline; }
+  /* position: absolute leaves the overflow box unless the box is positioned: .hv-scroll and .hv-tile are, so this hidden text cannot widen the page */
   .hv-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   /* the slider, outside the link so a link holds no control */
