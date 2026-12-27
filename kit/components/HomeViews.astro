@@ -1,0 +1,322 @@
+---
+/* FOUR WAYS IN, DRAWN FROM THIS ARCHIVE'S OWN DATA: a band for the home page, one tile for each of the Tree Canvas's tools
+   (Record Atlas, recordatlas.org/tree-canvas/): Compass, Orbit, Canvas and Plan (27 December 2026, piloted on the Defranceschi archive).
+
+   Each tile is a picture drawn at build time as inline SVG (nothing is fetched, nothing needs a script to be seen), one line of words
+   made from the same data, and a link that opens the real tool in a new tab. The tool's own colour edges the tile so it reads as a
+   door into that tool.
+
+     COMPASS  the legs of the family's moves between dated places, on the coast (storymap.js draws the coast; nothing is copied).
+              A small year slider is added by a script when the page loads: it steps through the moves one at a time and the picture
+              already shows every move without it. It works from the keyboard and does not animate.
+     ORBIT    a sky: one star per person from the people file that feeds the archive's own tree. Ring = generation, sector = research
+              line, size = how many of four things the archive has read about them. NO NAMES, and the build stops if a star is
+              not in that file or might be alive (lib/homeviews.js, assertSkySafe).
+     CANVAS   the direct line, a card for each generation, no names.
+     PLAN     the first three open questions, in the archive's own order.
+
+   EVERY PICTURE HAS ITS WORDS. Each svg is role="img" with an aria-label, the caption under it says the same in a sentence, and the
+   <details> "The same four, in words" lists every place, line, generation and question, so nothing depends on the picture. Colour is
+   tokens (var(--ink), --accent ...), so both themes work; the four tool colours are fixed hues with a light and a dark value.
+
+   PHONE. At 375 the four tiles are a row that scrolls sideways INSIDE its own box (scroll-snap); the page never scrolls sideways.
+   A tablet shows two by two and a desktop one row of four. Every class here starts hv-.
+
+   props
+     archive      the archive's key (kit/data/archives.json); an unknown key stops the build
+     legs         [{from:{name,lat,lon}, to:{name,lat,lon}, when, grade?, km?}]  the moves, in order; `when` is "1711", "1787–1863" or "now"
+     tree         the object in the archive's tree file ({meta, lines, people}); only drawn, dead rows are used
+     livingIds    optional: ids on the archive's own living list; any of them in the sky stops the build
+     rows         the descent's rows, as Descent.astro takes them
+     questions    the archive's open questions [{q, status}]
+     skip         optional RegExp: questions naming anyone who may be living are left out (default lib/homeviews.js SKIP_DEFAULT)
+     planHref     where the Plan tile goes. The Tree Canvas has no address for Plan on an archive's tree (its Plan reads a GEDCOM), so the
+                  archive gives its own page (/open-questions/); the tile then opens in this tab
+     planLabel    the words on that tile's button
+     title, lede  the heading and the sentence under it
+     u            the archive's url helper */
+import ARCH from "../data/archives.json";
+import { buildMap } from "../lib/storymap.js";
+import { toolHref, compassFacts, compassFrame, compactPath, labelled, buildSky, canvasFacts, planFacts, wrapLines, shorten, nf, TOOLS, ORDER, SKIP_DEFAULT } from "../lib/homeviews.js";
+const {
+  archive, legs = [], tree = { people: [], lines: [] }, livingIds = [], rows = [], questions = [], skip = SKIP_DEFAULT,
+  planHref = "", planLabel = "Open the questions", title = "Four ways into the same people",
+  lede = "Each picture is drawn from this archive's own records when the site is built. Each opens the real tool, on this archive, in a new tab.",
+  u = (p) => p,
+} = Astro.props;
+const keys = ARCH.archives.map((a) => a.key);
+if (!keys.includes(archive)) throw new Error(`HomeViews: "${archive}" is not an archive key (${keys.join(", ")})`);
+const href = { compass: toolHref(archive, "compass", keys), orbit: toolHref(archive, "orbit", keys), canvas: toolHref(archive, "canvas", keys), plan: planHref };
+if (!href.plan) throw new Error("HomeViews: planHref is required (the Tree Canvas has no address for the Plan of an archive's tree)");
+
+/* ---- COMPASS ---- */
+const cf = compassFacts(legs);
+const frame = compassFrame(cf.places, 1.6);
+const rid = "hv-m";
+const cmap = frame ? buildMap({
+  id: rid, title: "Moves", extent: frame,
+  places: cf.places.map((p) => ({ id: p.id, name: p.name, lat: p.lat, lon: p.lon })),
+  legs: cf.legs.map((L, i) => ({ from: L.from, to: L.to, grade: (legs[i] && legs[i].grade) || "doc", bend: 0.13 })),
+}) : null;
+const landD = cmap ? compactPath(cmap.land, 0.55) : "";
+const pts = cmap ? cf.places.map((p) => cmap.places[p.id]) : [];
+const named = labelled(pts, 70);
+const dotStep = {};
+cf.places.forEach((p) => { dotStep[p.id] = 0; });
+cf.legs.forEach((L) => { dotStep[L.to] = dotStep[L.to] ? Math.min(dotStep[L.to], L.step) : L.step; });
+const cLegs = cmap ? cmap.legs.map((L, i) => ({ ...L, f: cf.legs[i] })) : [];
+const cAlt = `Compass: ${cf.caption} A map with the places joined in the order the family moved.`;
+
+/* ---- ORBIT ---- */
+const sky = buildSky(tree, { livingIds });
+const LINE_CLASS = (i) => `hv-star${i % 8}`;
+const oAlt = `Orbit: ${sky.caption} A sky of ${nf(sky.n)} stars, nobody named; each ring is a generation and each sector a research line.`;
+
+/* ---- CANVAS ---- */
+const cv = canvasFacts(rows);
+const CW = 640, CH = 400, rowH = Math.min(46, (CH - 20) / Math.max(1, cv.n));
+const cAlt2 = `Canvas: ${cv.caption} A chain of ${cv.n} cards, one for each generation, with a spouse beside it; nobody named.`;
+
+/* ---- PLAN ---- */
+const pf = planFacts(questions, 3, skip);
+const pAlt = `Plan: ${pf.caption}`;
+---
+<section class="hv-band" aria-labelledby="hv-h" data-hv>
+  <div class="hv-head">
+    <h2 id="hv-h" class="hv-title">{title}</h2>
+    <p class="hv-lede">{lede}</p>
+  </div>
+  <div class="hv-scroll" role="region" aria-label={`${title}: four pictures, scroll sideways on a phone`} tabindex="0">
+    <ul class="hv-row">
+      {ORDER.map((k) => (
+        <li class={`hv-tile hv-${k}`}>
+          <a class="hv-a" href={href[k]} {...(k === "plan" ? {} : { target: "_blank", rel: "noopener" })}>
+            <span class="hv-pic">
+              {k === "compass" && (
+                <svg viewBox={`0 0 ${cmap ? cmap.W : 640} ${cmap ? cmap.H : 400}`} role="img" aria-label={cAlt} focusable="false" class="hv-svg" data-hv-compass>
+                  <defs><marker id="hv-ah" viewBox="0 0 10 10" refX="6" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0 0L10 5L0 10z" class="hv-ah" /></marker></defs>
+                  <rect class="hv-sea" x="0" y="0" width={cmap ? cmap.W : 640} height={cmap ? cmap.H : 400} />
+                  {landD && <path class="hv-land" d={landD} />}
+                  {cLegs.map((L) => L.known && L.curve && (
+                    <path class={`hv-leg hv-${L.cls}`} d={L.curve.d} marker-end="url(#hv-ah)" data-step={L.f.step} />
+                  ))}
+                  {cf.places.map((p, i) => {
+                    const q = cmap.places[p.id];
+                    return (
+                      <g data-step={dotStep[p.id]}>
+                        <circle class="hv-dot" cx={Math.round(q.x * 10) / 10} cy={Math.round(q.y * 10) / 10} r="6" />
+                        {named.has(i) && <text class="hv-pl" x={Math.round(q.x) + (q.x > (cmap.W - 150) ? -11 : 11)} y={Math.round(q.y) - 9} text-anchor={q.x > (cmap.W - 150) ? "end" : "start"}>{shorten(p.name.split(" di ")[0], 16)}</text>}
+                      </g>
+                    );
+                  })}
+                </svg>
+              )}
+              {k === "orbit" && (
+                <svg viewBox={`0 0 ${sky.W} ${sky.H}`} role="img" aria-label={oAlt} focusable="false" class="hv-svg">
+                  <rect class="hv-sky" x="0" y="0" width={sky.W} height={sky.H} />
+                  {sky.rings.map((r) => <ellipse class="hv-ring" cx={sky.cx} cy={sky.cy} rx={r.rx} ry={r.ry} />)}
+                  {sky.paths.map((p) => <path class={LINE_CLASS(p.line)} d={p.d} stroke-width={p.w} stroke-opacity={0.5 + p.score * 0.125} />)}
+                </svg>
+              )}
+              {k === "canvas" && (
+                <svg viewBox={`0 0 ${CW} ${CH}`} role="img" aria-label={cAlt2} focusable="false" class="hv-svg">
+                  <rect class="hv-cbg" x="0" y="0" width={CW} height={CH} />
+                  {cv.gens.map((g, i) => {
+                    const y = 10 + i * rowH, h = Math.round(rowH * 0.66), cx0 = 176, w = 196;
+                    return (
+                      <g>
+                        {i > 0 && <path class="hv-cl" d={`M${cx0 + w / 2} ${Math.round(y - rowH + h)}V${Math.round(y)}`} />}
+                        {Array.from({ length: Math.min(6, g.sibs) }, (_, j) => <circle class="hv-sib" cx={cx0 - 24 - j * 16} cy={Math.round(y + h / 2)} r="4.5" />)}
+                        <rect class={`hv-card${g.weak ? " hv-weak" : ""}${g.living ? " hv-liv" : ""}`} x={cx0} y={Math.round(y)} width={w} height={h} rx="7" />
+                        <text class="hv-ct" x={cx0 + w / 2} y={Math.round(y + h / 2 + 8)} text-anchor="middle">{g.living ? "living" : g.born || "undated"}</text>
+                        <text class="hv-cn" x="40" y={Math.round(y + h / 2 + 7)}>{g.gen}</text>
+                        {g.hasSpouse && <path class="hv-cl" d={`M${cx0 + w} ${Math.round(y + h / 2)}H${cx0 + w + 34}`} />}
+                        {g.hasSpouse && <rect class="hv-card hv-sp" x={cx0 + w + 34} y={Math.round(y)} width="150" height={h} rx="7" />}
+                      </g>
+                    );
+                  })}
+                </svg>
+              )}
+              {k === "plan" && (
+                <svg viewBox={`0 0 ${CW} ${CH}`} role="img" aria-label={pAlt} focusable="false" class="hv-svg">
+                  <rect class="hv-pbg" x="0" y="0" width={CW} height={CH} />
+                  {pf.chosen.map((c, i) => {
+                    const y = 18 + i * 124, lines = wrapLines(c.q, 31, 3);
+                    return (
+                      <g>
+                        <rect class="hv-prow" x="20" y={y} width="600" height="110" rx="10" />
+                        <circle class={`hv-pdot${c.status === "blocked" ? " hv-blk" : ""}`} cx="62" cy={y + 55} r="26" />
+                        <text class="hv-pn" x="62" y={y + 65} text-anchor="middle">{i + 1}</text>
+                        {lines.map((t, j) => <text class="hv-pt" x="108" y={y + 40 + j * 30 - (lines.length - 2) * 9}>{t}</text>)}
+                        <rect class="hv-pbox" x="578" y={y + 14} width="22" height="22" rx="4" />
+                      </g>
+                    );
+                  })}
+                </svg>
+              )}
+            </span>
+            <span class="hv-badge"><span class="hv-ic" aria-hidden="true"></span><b>{TOOLS[k].name}</b></span>
+            <span class="hv-cap">{k === "compass" ? cf.caption : k === "orbit" ? sky.caption : k === "canvas" ? cv.caption : pf.caption}</span>
+            <span class="hv-go">{k === "plan" ? planLabel : `Open ${TOOLS[k].name}`} <span aria-hidden="true">{k === "plan" ? "→" : "↗"}</span>{k !== "plan" && <span class="hv-vh"> (opens in a new tab)</span>}</span>
+          </a>
+          {k === "compass" && cf.n > 1 && (
+            <div class="hv-slide" hidden data-hv-slide data-n={cf.n}>
+              <label class="hv-sl"><span class="hv-sl-t">Step through the moves</span>
+                <input type="range" min="0" max={cf.n} step="1" value={cf.n} aria-describedby="hv-slide-o" />
+              </label>
+              <output id="hv-slide-o" class="hv-so" aria-live="polite">all {cf.n} moves</output>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  </div>
+  <details class="hv-words">
+    <summary>The same four, in words</summary>
+    <div class="hv-wgrid">
+      <section class="hv-w">
+        <h3>The moves</h3>
+        <ol>
+          {cf.legs.map((L) => {
+            const a = cf.places.find((p) => p.id === L.from), b = cf.places.find((p) => p.id === L.to);
+            return <li>{a.name} → {b.name}{L.when ? `, ${L.when}` : ""}{L.km ? ` (about ${nf(L.km)} km)` : ""}</li>;
+          })}
+        </ol>
+      </section>
+      <section class="hv-w">
+        <h3>The lines</h3>
+        <ul>
+          {sky.lines.map((l) => <li><strong>{l.name}</strong>: {nf(l.n)} {l.n === 1 ? "person" : "people"}, {nf(l.good)} well documented</li>)}
+        </ul>
+        <p class="hv-note">Well documented means three or four of: a source cited, a recorded birth year, a recorded death year, parents linked from a register.</p>
+      </section>
+      <section class="hv-w">
+        <h3>The generations</h3>
+        <ol>
+          {cv.gens.map((g) => <li>{g.living ? "Living generation, details withheld" : `Born ${g.born || "date not known"}${g.place ? `, ${g.place}` : ""}`}{g.weak ? " (on the family's own chart only)" : ""}</li>)}
+        </ol>
+      </section>
+      <section class="hv-w">
+        <h3>The open questions</h3>
+        <ol>
+          {pf.chosen.map((c) => <li>{c.q} <em>({c.status})</em></li>)}
+        </ol>
+        <p class="hv-note">{nf(pf.stillOpen)} open and {nf(pf.blocked)} blocked in all. <a href={u(planHref)}>All of them →</a></p>
+      </section>
+    </div>
+  </details>
+</section>
+
+<script>
+  /* The year slider, added when the page loads (the picture already shows every move). Steps through the moves one at a time, in
+     the order they begin; nothing animates, so prefers-reduced-motion needs no special case. */
+  const box = document.querySelector("[data-hv-slide]");
+  const svg = document.querySelector("[data-hv-compass]");
+  if (box && svg) {
+    const input = box.querySelector("input");
+    const out = box.querySelector("output");
+    const n = Number(box.dataset.n) || 0;
+    const set = () => {
+      const k = Number(input.value);
+      svg.querySelectorAll("[data-step]").forEach((el) => el.classList.toggle("hv-off", Number(el.getAttribute("data-step")) > k));
+      const t = k >= n ? `all ${n} moves` : k === 0 ? `no moves yet` : `the first ${k} of ${n} moves`;
+      out.textContent = t;
+      input.setAttribute("aria-valuetext", t);
+    };
+    input.addEventListener("input", set);
+    box.hidden = false;
+    set();
+  }
+</script>
+
+<style>
+  .hv-band { --hv-canvas: #A8560A; --hv-compass: #2E62B0; --hv-orbit: #6B4FC8; --hv-plan: #B8386E;
+        margin: 8px 0 26px; min-width: 0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hv-band { --hv-canvas: #E8913A; --hv-compass: #6FA8EE; --hv-orbit: #AE9BF5; --hv-plan: #E883AB; } }
+  :root[data-theme="dark"] .hv-band { --hv-canvas: #E8913A; --hv-compass: #6FA8EE; --hv-orbit: #AE9BF5; --hv-plan: #E883AB; }
+
+  .hv-head { margin: 0 0 12px; }
+  .hv-title { font-size: clamp(22px, 3vw, 28px); line-height: 1.2; margin: 0; }
+  .hv-lede { margin: 6px 0 0; font-size: 15.5px; line-height: 1.5; color: var(--ink-2, inherit); max-width: 70ch; }
+
+  /* the row: a sideways scroller on a phone, two by two on a tablet, four across on a desktop. The page itself never scrolls sideways. */
+  .hv-scroll { position: relative; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: 2px 2px 10px;
+               -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .hv-scroll:focus-visible { outline: 2px solid var(--accent-2, var(--accent, #1F5C6B)); outline-offset: 2px; border-radius: 4px; }
+  .hv-row { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: min(78%, 300px); gap: 12px; }
+  .hv-tile { --hv-c: var(--hv-orbit); position: relative; scroll-snap-align: start; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .hv-compass { --hv-c: var(--hv-compass); } .hv-orbit { --hv-c: var(--hv-orbit); } .hv-canvas { --hv-c: var(--hv-canvas); } .hv-plan { --hv-c: var(--hv-plan); }
+  @media (min-width: 620px) {
+    .hv-scroll { overflow-x: visible; scroll-snap-type: none; padding-bottom: 0; }
+    .hv-row { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  }
+  @media (min-width: 1000px) { .hv-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+  /* the card is the <li>, so the slider can sit inside it without sitting inside the link */
+  .hv-tile { background: var(--panel, transparent); border: 1px solid var(--rule, #dcd6cc); border-top: 4px solid var(--hv-c); border-radius: 6px; overflow: hidden; gap: 0; }
+  .hv-tile:hover, .hv-tile:focus-within { border-color: var(--hv-c); }
+  .hv-a { flex: 1 1 auto; display: flex; flex-direction: column; gap: 7px; padding: 0 0 12px; text-decoration: none; color: var(--ink, inherit); }
+  .hv-a:focus-visible { outline: 3px solid var(--hv-c); outline-offset: -3px; }
+  .hv-pic { display: block; aspect-ratio: 8 / 5; background: color-mix(in srgb, var(--hv-c) 9%, var(--ground, #EDEBE5)); }
+  .hv-svg { display: block; width: 100%; height: 100%; }
+  .hv-badge { display: flex; align-items: center; gap: 7px; padding: 0 12px; font-family: var(--sans, system-ui); font-size: 15px; color: var(--hv-c); }
+  .hv-ic { width: 11px; height: 11px; border-radius: 50%; background: var(--hv-c); flex: none; }
+  .hv-cap { padding: 0 12px; font-size: 14.5px; line-height: 1.45; color: var(--ink, inherit); flex: 1 1 auto; }
+  .hv-go { padding: 0 12px; font-family: var(--sans, system-ui); font-size: 13.5px; font-weight: 600; color: var(--hv-c); }
+  .hv-a:hover .hv-go { text-decoration: underline; }
+  /* position: absolute leaves the overflow box unless the box is positioned: .hv-scroll and .hv-tile are, so this hidden text cannot widen the page */
+  .hv-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* the slider, outside the link so a link holds no control */
+  .hv-slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 4px 12px 12px; border-top: 1px solid var(--rule, #dcd6cc); }
+  .hv-slide[hidden] { display: none; }
+  .hv-sl { display: contents; font-family: var(--sans, system-ui); font-size: 12.5px; color: var(--ink-2, inherit); }
+  .hv-sl-t { grid-column: 1 / -1; }
+  .hv-sl input { min-width: 0; width: 100%; accent-color: var(--hv-compass); }
+  .hv-sl input:focus-visible { outline: 2px solid var(--hv-compass); outline-offset: 3px; }
+  .hv-so { font-family: var(--sans, system-ui); font-size: 12.5px; color: var(--ink-2, inherit); }
+
+  /* the pictures. Colours are the archive's tokens; fallbacks are the cream theme's. */
+  .hv-sea { fill: color-mix(in srgb, var(--hv-c) 16%, var(--ground, #EDEBE5)); }
+  .hv-land { fill: color-mix(in srgb, var(--ink, #16222A) 15%, var(--ground, #EDEBE5)); stroke: color-mix(in srgb, var(--ink, #16222A) 28%, var(--ground, #EDEBE5)); stroke-width: .6; stroke-linejoin: round; }
+  .hv-leg { fill: none; stroke: var(--hv-c); stroke-width: 3; stroke-linecap: round; }
+  .hv-dashed { stroke-dasharray: 8 6; } .hv-dotted { stroke-dasharray: 1.5 6; }
+  .hv-ah { fill: var(--hv-c); }
+  .hv-dot { fill: var(--paper, #fff); stroke: var(--hv-c); stroke-width: 3; }
+  .hv-pl { font-family: var(--sans, system-ui); font-size: 21px; fill: var(--ink, #16222A); paint-order: stroke; stroke: var(--ground, #EDEBE5); stroke-width: 4px; stroke-linejoin: round; }
+  .hv-off { opacity: .14; }
+  @media (prefers-reduced-motion: no-preference) { .hv-leg, .hv-dot, .hv-ah { transition: opacity .2s; } }
+
+  .hv-sky { fill: color-mix(in srgb, var(--hv-c) 14%, var(--ground, #EDEBE5)); }
+  .hv-ring { fill: none; stroke: color-mix(in srgb, var(--ink, #16222A) 18%, transparent); stroke-width: .8; stroke-dasharray: 2 4; }
+  .hv-star0, .hv-star1, .hv-star2, .hv-star3, .hv-star4, .hv-star5, .hv-star6, .hv-star7 { fill: none; stroke-linecap: round; }
+  .hv-star0 { stroke: var(--accent, #1F5C6B); } .hv-star1 { stroke: var(--ochre, #845C15); } .hv-star2 { stroke: var(--terra, #A8442B); } .hv-star3 { stroke: var(--r-italy, #4E7A55); }
+  .hv-star4 { stroke: var(--t-napo, #69607A); } .hv-star5 { stroke: var(--r-habsburg, #3E5A66); } .hv-star6 { stroke: var(--ink-3, #5B656B); } .hv-star7 { stroke: var(--r-yugo, #A8442B); }
+
+  .hv-cbg { fill: color-mix(in srgb, var(--hv-c) 9%, var(--ground, #EDEBE5)); }
+  .hv-card { fill: var(--paper, #fff); stroke: var(--hv-c); stroke-width: 2.5; }
+  .hv-sp { fill: color-mix(in srgb, var(--hv-c) 10%, var(--paper, #fff)); stroke-width: 1.5; }
+  .hv-weak { stroke-dasharray: 6 4; } .hv-liv { stroke-dasharray: 2 4; stroke-linecap: round; }
+  .hv-cl { fill: none; stroke: var(--hv-c); stroke-width: 2.5; }
+  .hv-sib { fill: color-mix(in srgb, var(--hv-c) 55%, var(--ground, #EDEBE5)); }
+  .hv-ct { font-family: var(--sans, system-ui); font-size: 23px; fill: var(--ink, #16222A); }
+  .hv-cn { font-family: var(--sans, system-ui); font-size: 20px; fill: var(--ink-3, #5B656B); }
+
+  .hv-pbg { fill: color-mix(in srgb, var(--hv-c) 8%, var(--ground, #EDEBE5)); }
+  .hv-prow { fill: var(--paper, #fff); stroke: var(--rule-strong, #b6b2a6); stroke-width: 1.5; }
+  .hv-pdot { fill: var(--hv-c); stroke: var(--hv-c); stroke-width: 3; }
+  .hv-pdot.hv-blk { fill: var(--paper, #fff); }
+  .hv-pn { font-family: var(--sans, system-ui); font-size: 28px; font-weight: 700; fill: var(--paper, #fff); }
+  .hv-blk + .hv-pn { fill: var(--hv-c); }
+  .hv-pt { font-family: var(--sans, system-ui); font-size: 25px; fill: var(--ink, #16222A); }
+  .hv-pbox { fill: none; stroke: var(--ink-3, #5B656B); stroke-width: 2; }
+
+  .hv-words { margin-top: 10px; border: 1px solid var(--rule, #dcd6cc); border-radius: 6px; background: var(--panel, transparent); }
+  .hv-words > summary { cursor: pointer; padding: 10px 14px; font-family: var(--sans, system-ui); font-size: 14px; font-weight: 600; color: var(--accent, inherit); }
+  .hv-words > summary:focus-visible { outline: 2px solid var(--accent-2, var(--accent, #1F5C6B)); outline-offset: 2px; }
+  .hv-wgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 22px; padding: 2px 14px 14px; }
+  .hv-w { min-width: 0; font-size: 14.5px; line-height: 1.5; }
+  .hv-w h3 { font-family: var(--sans, system-ui); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; margin: 8px 0 4px; color: var(--ink-2, inherit); }
+  .hv-w ol, .hv-w ul { margin: 0; padding-left: 20px; }
+  .hv-note { margin: 6px 0 0; font-size: 13px; color: var(--ink-2, inherit); }
+</style>
