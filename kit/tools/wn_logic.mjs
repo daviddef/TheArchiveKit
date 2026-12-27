@@ -141,8 +141,10 @@ async function suite(dir) {
     t("cal-links-only-real-days", flat.filter((x) => x.key).every((x) => x.searches + x.corrections > 0) && cell(0).key === TODAY);
     t("cal-label", W.calLabel(cell(0)) === `${+TODAY.slice(8)} Dec: 4 searches` && W.calLabel({ iso: "2026-12-12", searches: 1, corrections: 1 }) === "12 Dec: 1 search, 1 correction" && W.calLabel({ iso: "2026-12-12", searches: 0, corrections: 2 }) === "12 Dec: 2 corrections");
     t("cal-counts-only", !/"(src|what|title|head|people)"/.test(J(c)));
-    const blocks = W.calBlocks(c, 13);
-    t("cal-blocks", blocks.length >= 1 && blocks.every((b) => b.weeks.length <= 13 && b.months.length >= 1) && blocks.reduce((s, b) => s + b.weeks.length, 0) === c.weeks.length);
+    const blocks = W.calBlocks(c);
+    t("cal-blocks", blocks.length >= 1 && blocks.every((b) => b.weeks.length <= 12 && b.months.length >= 1) && blocks.reduce((s, b) => s + b.weeks.length, 0) === c.weeks.length);
+    const w52 = W.calBlocks({ weeks: Array.from({ length: 52 }, () => [{ iso: "2026-12-01" }]) }), w13 = W.calBlocks({ weeks: Array.from({ length: 13 }, () => [{ iso: "2026-12-01" }]) });
+    t("cal-blocks-fit-a-phone-and-are-even", Math.max(...w52.map((b) => b.weeks.length)) <= 12 && Math.max(...w13.map((b) => b.weeks.length)) <= 12 && Math.max(...w52.map((b) => b.weeks.length)) - Math.min(...w52.map((b) => b.weeks.length)) <= 1 && w13.length === 2);
     t("cal-null-without-exact-days", W.calendarOf(P.buildPulse({ searched: [{ ...row(0), when: "Nov 2026" }], today: TODAY }).days) === null);
     t("cal-caps-at-52-weeks", W.calendarOf(P.buildPulse({ searched: [row(0), row(400)], today: TODAY }).days).weeks.length === 52);
   }
@@ -253,6 +255,7 @@ for (const [label, edits, expect] of BREAK) {
   const src = fs.readFileSync(path.join(lib, "wn.client.js"), "utf8");
   ok("the script keeps every access to localStorage in try/catch, sends nothing anywhere, and writes no address", (src.match(/localStorage\./g) || []).length === 2 && /function read\(\) \{ try \{[^}]*localStorage\.getItem[^}]*\} catch/.test(src) && /function write\(v\) \{ try \{[^}]*localStorage\.setItem[^}]*\} catch/.test(src) && !/XMLHttpRequest|sendBeacon|https?:\/\//.test(src));
   ok("the script fetches only the older-days files of this page (data.b + key, same origin)", (src.match(/fetch\(/g) || []).length === 1 && /fetch\(\(data\.b \|\| ""\) \+ c\[0\]/.test(src) && /credentials: "same-origin"/.test(src));
+  ok("a jump to a loaded older day lands at once (the page glides, and 40,000px would take seconds), and one request is shared by two callers", /scrollIntoView\(\{ block: "start", behavior: "instant" \}\)/.test(src) && /if \(inflight\) return inflight;/.test(src));
   ok("a file of older days that does not match the page (version or wired) is refused", /j\.v !== 1 \|\| j\.w !== data\.w/.test(src));
   ok("on a phone the older days are never fetched by themselves (only a mouse-and-keyboard device auto-fires the button)", /hover:hover\) and \(pointer:fine\)/.test(src) && /moreBtn\.click\(\)/.test(src));
 }

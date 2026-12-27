@@ -250,10 +250,13 @@ export function calLabel(c) {
   return `${d}: ${bits.join(", ") || "nothing recorded"}`;
 }
 /* the weeks cut into blocks of `per` weeks (13 = a quarter), each with the month names at the weeks a month starts: the blocks wrap into lines on a phone */
-export function calBlocks(cal, per = 13) {
-  const out = [];
-  for (let i = 0; i < cal.weeks.length; i += per) {
-    const weeks = cal.weeks.slice(i, i + per);
+export function calBlocks(cal, per = 12) {
+  /* blocks of at most `per` weeks, as even as they can be (13 weeks are 7 and 6, not 12 and 1): 12 weeks of 24px squares and the weekday labels are 304px, which
+     fits a 375px phone's box (313px); 13 were 328px and ran under its edge */
+  const out = [], n = Math.max(1, Math.ceil(cal.weeks.length / per)), base = Math.floor(cal.weeks.length / n), extra = cal.weeks.length % n;
+  for (let i = 0, k = 0; i < cal.weeks.length; k++) {
+    const size = base + (k < extra ? 1 : 0), weeks = cal.weeks.slice(i, i + size);
+    i += size;
     /* a month's name stands over the week that holds its 1st (and over the block's first week, so a block never starts unnamed) */
     const months = [];
     weeks.forEach((w, j) => {

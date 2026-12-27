@@ -308,7 +308,8 @@
     var d = dayNumOf(t.getAttribute("data-date"));
     if (per && d <= today - per) { per = d > today - 30 ? 30 : 0; kept = per; run(); }
     var det = t.querySelector(".wn-rday"); if (det) det.open = true; var o = t.closest("#wn-older2"); if (o) { o.hidden = false; o.open = true; }
-    t.scrollIntoView();
+    /* a jump to a day tens of thousands of pixels down must not glide for seconds (the page has scroll-behavior:smooth): land at once */
+    try { t.scrollIntoView({ block: "start", behavior: "instant" }); } catch (e) { t.scrollIntoView(); }
   }
   window.addEventListener("hashchange", function () { openDay(); });
   var cal = document.getElementById("wn-cal");
