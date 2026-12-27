@@ -77,8 +77,9 @@ const isExt = (e) => !!e.ext;
                   {e.place && <span class="wn-rp">{e.place}</span>}
                   <span class="wn-rn">{pagesLabel(e.pages)}</span>
                   {e.walked && <span class="wn-rw" title="every entry of the book was read">walked</span>}
-                  {e.story && <a class="wn-told" href={u(e.story)}>{e.head} →</a>}
-                  {e.more && e.more !== e.title && <p class="wn-rm">{e.more}</p>}
+                  {(e.story || (e.more && e.more !== e.title)) && (
+                    <p class="wn-rl">{e.story && <a class="wn-told" href={u(e.story)}>{e.head} →</a>}{e.story && e.more && e.more !== e.title && " "}{e.more && e.more !== e.title && <span class="wn-rm">{e.more}</span>}</p>
+                  )}
                 </div>
                 <div class="wn-st">
                   <div class="wn-rc"><span class={`wn-rs ${e.kind}`} title={KIND[e.kind].note}><i aria-hidden="true">{mark[e.kind][0]}</i> {mark[e.kind][1]}</span></div>

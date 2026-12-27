@@ -110,6 +110,10 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
   .pagehead:has(~ .wn-tally) h1{font-size:clamp(26px,3.4vw,34px);line-height:1.1;margin-top:6px}
   .pagehead:not(#wn-own):has(~ .wn-tally) .dek.dek{margin-top:8px;font-size:14.5px;line-height:1.5;max-width:none}
 
+  .wrap > h1:has(~ .wn-tally){font-size:clamp(26px,3.4vw,34px);line-height:1.1}
+  .wrap > .sub:has(~ .wn-tally){margin-bottom:8px;font-size:14px;line-height:1.4}
+  .wrap > .lede:not(#wn-own):has(~ .wn-tally){margin-bottom:12px;font-size:14.5px;line-height:1.5;max-width:none}
+
   /* the toolbar: period, type chips and word box in one sticky block under the site header */
   .wn-tally{position:sticky;top:var(--wn-top);z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 8px;padding:8px 0;background:var(--ground,transparent);border-bottom:1px solid var(--rule);font-family:var(--sans);font-size:14px;color:var(--ink-2)}
   .wn-tally b{color:var(--ink)}
@@ -203,13 +207,11 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
   .wn-rp{margin-left:8px;font-size:12.5px;font-weight:400;color:var(--ink-3)}
   .wn-rn{margin-left:8px;font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
   .wn-rn:empty{display:none}
+  .wn-rl{margin:2px 0 0}
   .wn-told{font-size:12.5px;font-weight:400;color:var(--accent);text-decoration:none}
-  .wn-told::before{content:"\A";white-space:pre}
   .wn-told:hover{text-decoration:underline}
   .wn-rw{margin-left:8px;font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--rule);border-radius:3px;padding:1px 5px}
-  .wn-rm{display:inline;margin:0 0 0 .4em;font-size:13px;font-weight:400;line-height:1.5;color:var(--ink-3)}
-  .wn-rm::before{content:"\A";white-space:pre}
-  .wn-told + .wn-rm::before{content:none}
+  .wn-rm{margin:0;font-size:13px;font-weight:400;line-height:1.5;color:var(--ink-3)}
   .wn-rs{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--rule);font-size:11.5px;font-weight:600;color:var(--ink);white-space:nowrap}
   .wn-rs i{font-style:normal;font-size:11px}
   .wn-rs.found{background:rgba(31,157,85,.14);border-color:rgba(31,157,85,.5)}
