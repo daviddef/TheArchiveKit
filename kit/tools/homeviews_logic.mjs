@@ -225,7 +225,7 @@ eq("srcs empty everywhere: the best documented person reaches the top of the 0 t
 eq("srcs empty everywhere: three things, rescaled to 0, 1, 3, 4", Object.fromEntries(bsky.stars.map((s) => [s.id, s.score])), { r: 3, s: 4, t: 3, u: 1, v: 0 });
 eq("with sources cited somewhere the old four-point score is untouched", Object.fromEntries(H.buildSky({ ...bare, people: [...bare.people, person("w", { line: 0, srcs: [{ t: "x" }] })] }).stars.filter((s) => "rstuv".includes(s.id)).map((s) => [s.id, s.score])), { r: 2, s: 3, t: 2, u: 1, v: 0 });
 eq("the rescale needs no change to the single-person score used elsewhere", [H.skyScore(noSrc("q", { father: "x" })), H.skyScore(noSrc("q", { father: "x" }), false)], [3, 4]);
-eq("srcs empty: 'well documented' counts the people at 3 or 4 on the rescaled scale", [bsky.good, bsky.hasSrc], [3, false]);
+eq("srcs empty: 'well documented' is all three of the three that exist (a score of 4), not two", [bsky.good, bsky.hasSrc, bsky.lines[0].good], [1, false, 1]);
 ok("srcs empty: the brightest stars are drawn (a path of score 4 exists)", bsky.paths.some((p) => p.score === 4));
 
 /* ---- the component ---- */

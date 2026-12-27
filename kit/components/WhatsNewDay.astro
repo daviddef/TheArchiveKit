@@ -58,7 +58,7 @@ const isExt = (e) => !!e.ext;
         <a class="wn-head" href={u(e.href)} title="Open this correction">{e.head}<span class="wn-go" aria-hidden="true"> →</span></a>
         {e.people.list.length > 0 && (
           <span class="wn-about">About {e.people.list.slice(0, ABOUT).map(([h, n], i) => <>{i > 0 && ", "}<a href={u(h)}>{n}</a></>)}
-            {e.people.list.length > ABOUT && <details class="wn-abm"><summary>and {e.people.list.length - ABOUT} more</summary>{e.people.list.slice(ABOUT).map(([h, n], i) => <>{i > 0 && ", "}<a href={u(h)}>{n}</a></>)}</details>}
+            {e.people.list.length > ABOUT && <>{" "}<details class="wn-abm"><summary>and {e.people.list.length - ABOUT} more</summary>{e.people.list.slice(ABOUT).map(([h, n], i) => <>{i > 0 && ", "}<a href={u(h)}>{n}</a></>)}</details></>}
           </span>
         )}
       </li>

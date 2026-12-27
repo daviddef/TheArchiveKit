@@ -37,7 +37,7 @@ ok("the markup the receipts script and the filter use is unchanged: data-k on a 
 ok("the receipts' hooks are unchanged: data-key, data-state and .wn-ax on every row", /class="wn-ax" data-key=\{e\.key\} data-state=\{e\.atlas \? e\.atlas\.state : undefined\}/.test(day));
 
 /* the About line of a correction: at most 8 names, the rest in a <details> with every link still in the page */
-ok("an About line names at most 8 people and folds the rest under «and N more»", /const ABOUT = 8;/.test(day) && /people\.list\.slice\(0, ABOUT\)/.test(day) && /<details class="wn-abm"><summary>and \{e\.people\.list\.length - ABOUT\} more<\/summary>/.test(day));
+ok("an About line names at most 8 people and folds the rest under «and N more»", /const ABOUT = 8;/.test(day) && /people\.list\.slice\(0, ABOUT\)/.test(day) && /\{" "\}<details class="wn-abm"><summary>and \{e\.people\.list\.length - ABOUT\} more<\/summary>/.test(day));
 ok("the folded names are links in the markup (none dropped)", /people\.list\.slice\(ABOUT\)\.map\(\(\[h, n\], i\) => <>\{i > 0 && ", "\}<a href=\{u\(h\)\}>\{n\}<\/a><\/>\)/.test(day));
 ok("the About fold's styles are wn- classes", /\.wn-abm\{/.test(css));
 

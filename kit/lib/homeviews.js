@@ -430,13 +430,15 @@ export function buildSky(tree, opts = {}) {
   const people = skyPeople(tree);
   assertSkySafe(people, tree, livingIds);
   const hasSrc = treeHasSources(all);
+  /* "well documented": three or four of four; with no source anywhere, all three of the three that exist (score 4 on the rescaled scale) */
+  const goodAt = hasSrc ? 3 : 4;
   const gmap = generations(all);
   const maxGen = Math.max(0, ...people.map((p) => gmap.get(p.id) || 0));
   const lines = (tree.lines || []).map((l, i) => ({ i, name: l.sur ?? l.name ?? `Line ${i + 1}`, n: 0, good: 0 }));
   for (const p of people) {
     const L = lines[p.line] || (lines[p.line] = { i: p.line, name: `Line ${p.line + 1}`, n: 0, good: 0 });
     L.n++;
-    if (skyScore(p, hasSrc) >= 3) L.good++;
+    if (skyScore(p, hasSrc) >= goodAt) L.good++;
   }
   const used = lines.filter((l) => l.n > 0);
   /* sectors: width follows the square root of the count, so a line of eight people is still a sliver you can see */
@@ -480,7 +482,7 @@ export function buildSky(tree, opts = {}) {
     }
   }
   const rings = Array.from({ length: maxGen + 1 }, (_, g) => ({ g, rx: r1(edge(g + 1) * 1.55), ry: r1(edge(g + 1)) }));
-  const good = stars.filter((s) => s.score >= 3).length;
+  const good = stars.filter((s) => s.score >= goodAt).length;
   const n = stars.length;
   const label = String(tree.meta?.lineLabel || "research line").toLowerCase();
   const labelPlural = String(tree.meta?.lineLabelPlural || "").toLowerCase();
