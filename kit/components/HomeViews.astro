@@ -30,6 +30,10 @@
      rows         the descent's rows, as Descent.astro takes them
      questions    the archive's open questions [{q, status}]
      skip         optional RegExp: questions naming anyone who may be living are left out (default lib/homeviews.js SKIP_DEFAULT)
+     skipNames    optional array of strings (28 Dec 2026): first names or words, matched as whole words, case-insensitive, ADDED to `skip`. For a
+                  living person's name an archive does not want in a pattern on its page. The Kit matches them and never prints them.
+     frame        "all" (the default: the frame is the box round every place, as it has always been) or "main" (optional, off by default: when a
+                  place lies far from the rest, frame the main cluster and draw each leg to a far place as an arrow off the edge)
      planHref     where the Plan tile goes. The Tree Canvas has no address for Plan on an archive's tree (its Plan reads a GEDCOM), so the
                   archive gives its own page (/open-questions/); the tile then opens in this tab
      planLabel    the words on that tile's button
@@ -37,9 +41,9 @@
      u            the archive's url helper */
 import ARCH from "../data/archives.json";
 import { buildMap } from "../lib/storymap.js";
-import { toolHref, compassFacts, compassFrame, compactPath, labelled, buildSky, canvasFacts, planFacts, wrapLines, shorten, nf, TOOLS, ORDER, SKIP_DEFAULT } from "../lib/homeviews.js";
+import { toolHref, compassFacts, compassFrame, compassSplit, compassScene, compactPath, buildSky, canvasFacts, planFacts, skipWith, wrapLines, nf, TOOLS, ORDER, SKIP_DEFAULT } from "../lib/homeviews.js";
 const {
-  archive, legs = [], tree = { people: [], lines: [] }, livingIds = [], rows = [], questions = [], skip = SKIP_DEFAULT,
+  archive, legs = [], tree = { people: [], lines: [] }, livingIds = [], rows = [], questions = [], skip = SKIP_DEFAULT, skipNames = [], frame: frameMode = "all",
   planHref = "", planLabel = "Open the questions", title = "Four ways into the same people",
   lede = "Each picture is drawn from this archive's own records when the site is built. Each opens the real tool, on this archive, in a new tab.",
   u = (p) => p,
@@ -51,21 +55,17 @@ if (!href.plan) throw new Error("HomeViews: planHref is required (the Tree Canva
 
 /* ---- COMPASS ---- */
 const cf = compassFacts(legs);
-const frame = compassFrame(cf.places, 1.6);
+const split = frameMode === "main" ? compassSplit(cf.places) : null;
+const frame = compassFrame(split ? split.main : cf.places, 1.6);
 const rid = "hv-m";
 const cmap = frame ? buildMap({
   id: rid, title: "Moves", extent: frame,
   places: cf.places.map((p) => ({ id: p.id, name: p.name, lat: p.lat, lon: p.lon })),
-  legs: cf.legs.map((L, i) => ({ from: L.from, to: L.to, grade: (legs[i] && legs[i].grade) || "doc", bend: 0.13 })),
+  legs: [],
 }) : null;
 const landD = cmap ? compactPath(cmap.land, 0.55) : "";
-const pts = cmap ? cf.places.map((p) => cmap.places[p.id]) : [];
-const named = labelled(pts, 70);
-const dotStep = {};
-cf.places.forEach((p) => { dotStep[p.id] = 0; });
-cf.legs.forEach((L) => { dotStep[L.to] = dotStep[L.to] ? Math.min(dotStep[L.to], L.step) : L.step; });
-const cLegs = cmap ? cmap.legs.map((L, i) => ({ ...L, f: cf.legs[i] })) : [];
-const cAlt = `Compass: ${cf.caption} A map with the places joined in the order the family moved.`;
+const scene = cmap ? compassScene(cf, cmap.P, { frame: frameMode }) : { legs: [], arrows: [], dots: [], far: [] };
+const cAlt = `Compass: ${cf.caption} A map with the places joined in the order the family moved.${scene.far.length ? ` ${scene.far.join(" and ")} lie${scene.far.length === 1 ? "s" : ""} off the map, shown by an arrow at its edge.` : ""}`;
 
 /* ---- ORBIT ---- */
 const sky = buildSky(tree, { livingIds });
@@ -78,7 +78,7 @@ const CW = 640, CH = 400, rowH = Math.min(46, (CH - 20) / Math.max(1, cv.n));
 const cAlt2 = `Canvas: ${cv.caption} A chain of ${cv.n} cards, one for each generation, with a spouse beside it; nobody named.`;
 
 /* ---- PLAN ---- */
-const pf = planFacts(questions, 3, skip);
+const pf = planFacts(questions, 3, skipWith(skipNames, skip));
 const pAlt = `Plan: ${pf.caption}`;
 ---
 <section class="hv-band" aria-labelledby="hv-h" data-hv>
@@ -97,18 +97,21 @@ const pAlt = `Plan: ${pf.caption}`;
                   <defs><marker id="hv-ah" viewBox="0 0 10 10" refX="6" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0 0L10 5L0 10z" class="hv-ah" /></marker></defs>
                   <rect class="hv-sea" x="0" y="0" width={cmap ? cmap.W : 640} height={cmap ? cmap.H : 400} />
                   {landD && <path class="hv-land" d={landD} />}
-                  {cLegs.map((L) => L.known && L.curve && (
-                    <path class={`hv-leg hv-${L.cls}`} d={L.curve.d} marker-end="url(#hv-ah)" data-step={L.f.step} />
+                  {scene.legs.map((L) => (
+                    <path class={`hv-leg hv-${L.cls}`} d={L.d} marker-end="url(#hv-ah)" data-step={L.step} />
                   ))}
-                  {cf.places.map((p, i) => {
-                    const q = cmap.places[p.id];
-                    return (
-                      <g data-step={dotStep[p.id]}>
-                        <circle class="hv-dot" cx={Math.round(q.x * 10) / 10} cy={Math.round(q.y * 10) / 10} r="6" />
-                        {named.has(i) && <text class="hv-pl" x={Math.round(q.x) + (q.x > (cmap.W - 150) ? -11 : 11)} y={Math.round(q.y) - 9} text-anchor={q.x > (cmap.W - 150) ? "end" : "start"}>{shorten(p.name.split(" di ")[0], 16)}</text>}
-                      </g>
-                    );
-                  })}
+                  {scene.arrows.map((A) => (
+                    <g data-step={A.step}>
+                      <path class={`hv-leg hv-${A.cls}`} d={A.d} marker-end="url(#hv-ah)" />
+                      <text class="hv-pl" x={A.label.x} y={A.label.y} text-anchor={A.label.anchor}>{A.label.text}</text>
+                    </g>
+                  ))}
+                  {scene.dots.map((d) => (
+                    <g data-step={d.step}>
+                      <circle class="hv-dot" cx={d.x} cy={d.y} r="6" />
+                      {d.label && <text class="hv-pl" x={d.label.x} y={d.label.y} text-anchor={d.label.anchor}>{d.label.text}</text>}
+                    </g>
+                  ))}
                 </svg>
               )}
               {k === "orbit" && (
@@ -182,13 +185,16 @@ const pAlt = `Plan: ${pf.caption}`;
             return <li>{a.name} → {b.name}{L.when ? `, ${L.when}` : ""}{L.km ? ` (about ${nf(L.km)} km)` : ""}</li>;
           })}
         </ol>
+        {scene.far.length > 0 && <p class="hv-note">Off the map, shown by an arrow at its edge: {scene.far.join(", ")}.</p>}
       </section>
       <section class="hv-w">
         <h3>The lines</h3>
         <ul>
           {sky.lines.map((l) => <li><strong>{l.name}</strong>: {nf(l.n)} {l.n === 1 ? "person" : "people"}, {nf(l.good)} well documented</li>)}
         </ul>
-        <p class="hv-note">Well documented means three or four of: a source cited, a recorded birth year, a recorded death year, parents linked from a register.</p>
+        {sky.hasSrc
+          ? <p class="hv-note">Well documented means three or four of: a source cited, a recorded birth year, a recorded death year, parents linked from a register.</p>
+          : <p class="hv-note">This archive's tree file cites no source for anyone, so well documented means all three of: a recorded birth year, a recorded death year, parents linked from a register.</p>}
       </section>
       <section class="hv-w">
         <h3>The generations</h3>
@@ -201,7 +207,7 @@ const pAlt = `Plan: ${pf.caption}`;
         <ol>
           {pf.chosen.map((c) => <li>{c.q} <em>({c.status})</em></li>)}
         </ol>
-        <p class="hv-note">{nf(pf.stillOpen)} open and {nf(pf.blocked)} blocked in all. <a href={u(planHref)}>All of them →</a></p>
+        <p class="hv-note">{pf.tally ? `${pf.tally} in all. ` : ""}<a href={u(planHref)}>All of them →</a></p>
       </section>
     </div>
   </details>
@@ -231,9 +237,16 @@ const pAlt = `Plan: ${pf.caption}`;
 
 <style>
   .hv-band { --hv-canvas: #A8560A; --hv-compass: #2E62B0; --hv-orbit: #6B4FC8; --hv-plan: #B8386E;
+        /* the eight line colours an archive without its own tokens falls back to: a light and a dark value, so a fallback reads in both themes */
+        --hv-ink: #16222A; --hv-ground: #EDEBE5;
+        --hv-s0: #1F5C6B; --hv-s1: #845C15; --hv-s2: #A8442B; --hv-s3: #4E7A55; --hv-s4: #69607A; --hv-s5: #3E5A66; --hv-s6: #5B656B; --hv-s7: #A8442B;
         margin: 8px 0 26px; min-width: 0; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hv-band { --hv-canvas: #E8913A; --hv-compass: #6FA8EE; --hv-orbit: #AE9BF5; --hv-plan: #E883AB; } }
-  :root[data-theme="dark"] .hv-band { --hv-canvas: #E8913A; --hv-compass: #6FA8EE; --hv-orbit: #AE9BF5; --hv-plan: #E883AB; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hv-band { --hv-canvas: #E8913A; --hv-compass: #6FA8EE; --hv-orbit: #AE9BF5; --hv-plan: #E883AB;
+        --hv-ink: #E8E6DF; --hv-ground: #101820;
+        --hv-s0: #6FB8C8; --hv-s1: #D9A94A; --hv-s2: #E48A72; --hv-s3: #8FC49A; --hv-s4: #AE9BC8; --hv-s5: #8FB0C0; --hv-s6: #A3AEB4; --hv-s7: #E8A08A; } }
+  :root[data-theme="dark"] .hv-band { --hv-canvas: #E8913A; --hv-compass: #6FA8EE; --hv-orbit: #AE9BF5; --hv-plan: #E883AB;
+        --hv-ink: #E8E6DF; --hv-ground: #101820;
+        --hv-s0: #6FB8C8; --hv-s1: #D9A94A; --hv-s2: #E48A72; --hv-s3: #8FC49A; --hv-s4: #AE9BC8; --hv-s5: #8FB0C0; --hv-s6: #A3AEB4; --hv-s7: #E8A08A; }
 
   .hv-head { margin: 0 0 12px; }
   .hv-title { font-size: clamp(22px, 3vw, 28px); line-height: 1.2; margin: 0; }
@@ -242,7 +255,7 @@ const pAlt = `Plan: ${pf.caption}`;
   /* the row: a sideways scroller on a phone, two by two on a tablet, four across on a desktop. The page itself never scrolls sideways. */
   .hv-scroll { position: relative; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: 2px 2px 10px;
                -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-  .hv-scroll:focus-visible { outline: 2px solid var(--accent-2, var(--accent, #1F5C6B)); outline-offset: 2px; border-radius: 4px; }
+  .hv-scroll:focus-visible { outline: 2px solid var(--accent-2, var(--accent, var(--ink, var(--hv-ink)))); outline-offset: 2px; border-radius: 4px; }
   .hv-row { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: min(78%, 300px); gap: 12px; }
   .hv-tile { --hv-c: var(--hv-orbit); position: relative; scroll-snap-align: start; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
   .hv-compass { --hv-c: var(--hv-compass); } .hv-orbit { --hv-c: var(--hv-orbit); } .hv-canvas { --hv-c: var(--hv-canvas); } .hv-plan { --hv-c: var(--hv-plan); }
@@ -253,11 +266,11 @@ const pAlt = `Plan: ${pf.caption}`;
   @media (min-width: 1000px) { .hv-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
   /* the card is the <li>, so the slider can sit inside it without sitting inside the link */
-  .hv-tile { background: var(--panel, transparent); border: 1px solid var(--rule, #dcd6cc); border-top: 4px solid var(--hv-c); border-radius: 6px; overflow: hidden; gap: 0; }
+  .hv-tile { background: var(--panel, transparent); border: 1px solid var(--rule, color-mix(in srgb, var(--ink, var(--hv-ink)) 18%, transparent)); border-top: 4px solid var(--hv-c); border-radius: 6px; overflow: hidden; gap: 0; }
   .hv-tile:hover, .hv-tile:focus-within { border-color: var(--hv-c); }
   .hv-a { flex: 1 1 auto; display: flex; flex-direction: column; gap: 7px; padding: 0 0 12px; text-decoration: none; color: var(--ink, inherit); }
   .hv-a:focus-visible { outline: 3px solid var(--hv-c); outline-offset: -3px; }
-  .hv-pic { display: block; aspect-ratio: 8 / 5; background: color-mix(in srgb, var(--hv-c) 9%, var(--ground, #EDEBE5)); }
+  .hv-pic { display: block; aspect-ratio: 8 / 5; background: color-mix(in srgb, var(--hv-c) 9%, var(--ground, var(--bg, var(--hv-ground)))); }
   .hv-svg { display: block; width: 100%; height: 100%; }
   .hv-badge { display: flex; align-items: center; gap: 7px; padding: 0 12px; font-family: var(--sans, system-ui); font-size: 15px; color: var(--hv-c); }
   .hv-ic { width: 11px; height: 11px; border-radius: 50%; background: var(--hv-c); flex: none; }
@@ -268,7 +281,7 @@ const pAlt = `Plan: ${pf.caption}`;
   .hv-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   /* the slider, outside the link so a link holds no control */
-  .hv-slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 4px 12px 12px; border-top: 1px solid var(--rule, #dcd6cc); }
+  .hv-slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 4px 12px 12px; border-top: 1px solid var(--rule, color-mix(in srgb, var(--ink, var(--hv-ink)) 18%, transparent)); }
   .hv-slide[hidden] { display: none; }
   .hv-sl { display: contents; font-family: var(--sans, system-ui); font-size: 12.5px; color: var(--ink-2, inherit); }
   .hv-sl-t { grid-column: 1 / -1; }
@@ -277,43 +290,43 @@ const pAlt = `Plan: ${pf.caption}`;
   .hv-so { font-family: var(--sans, system-ui); font-size: 12.5px; color: var(--ink-2, inherit); }
 
   /* the pictures. Colours are the archive's tokens; fallbacks are the cream theme's. */
-  .hv-sea { fill: color-mix(in srgb, var(--hv-c) 16%, var(--ground, #EDEBE5)); }
-  .hv-land { fill: color-mix(in srgb, var(--ink, #16222A) 15%, var(--ground, #EDEBE5)); stroke: color-mix(in srgb, var(--ink, #16222A) 28%, var(--ground, #EDEBE5)); stroke-width: .6; stroke-linejoin: round; }
+  .hv-sea { fill: color-mix(in srgb, var(--hv-c) 16%, var(--ground, var(--bg, var(--hv-ground)))); }
+  .hv-land { fill: color-mix(in srgb, var(--ink, var(--hv-ink)) 15%, var(--ground, var(--bg, var(--hv-ground)))); stroke: color-mix(in srgb, var(--ink, var(--hv-ink)) 28%, var(--ground, var(--bg, var(--hv-ground)))); stroke-width: .6; stroke-linejoin: round; }
   .hv-leg { fill: none; stroke: var(--hv-c); stroke-width: 3; stroke-linecap: round; }
   .hv-dashed { stroke-dasharray: 8 6; } .hv-dotted { stroke-dasharray: 1.5 6; }
   .hv-ah { fill: var(--hv-c); }
-  .hv-dot { fill: var(--paper, #fff); stroke: var(--hv-c); stroke-width: 3; }
-  .hv-pl { font-family: var(--sans, system-ui); font-size: 21px; fill: var(--ink, #16222A); paint-order: stroke; stroke: var(--ground, #EDEBE5); stroke-width: 4px; stroke-linejoin: round; }
+  .hv-dot { fill: var(--paper, var(--panel, var(--bg, #fff))); stroke: var(--hv-c); stroke-width: 3; }
+  .hv-pl { font-family: var(--sans, system-ui); font-size: 21px; fill: var(--ink, var(--hv-ink)); paint-order: stroke; stroke: var(--ground, var(--bg, var(--hv-ground))); stroke-width: 4px; stroke-linejoin: round; }
   .hv-off { opacity: .14; }
   @media (prefers-reduced-motion: no-preference) { .hv-leg, .hv-dot, .hv-ah { transition: opacity .2s; } }
 
-  .hv-sky { fill: color-mix(in srgb, var(--hv-c) 14%, var(--ground, #EDEBE5)); }
-  .hv-ring { fill: none; stroke: color-mix(in srgb, var(--ink, #16222A) 18%, transparent); stroke-width: .8; stroke-dasharray: 2 4; }
+  .hv-sky { fill: color-mix(in srgb, var(--hv-c) 14%, var(--ground, var(--bg, var(--hv-ground)))); }
+  .hv-ring { fill: none; stroke: color-mix(in srgb, var(--ink, var(--hv-ink)) 18%, transparent); stroke-width: .8; stroke-dasharray: 2 4; }
   .hv-star0, .hv-star1, .hv-star2, .hv-star3, .hv-star4, .hv-star5, .hv-star6, .hv-star7 { fill: none; stroke-linecap: round; }
-  .hv-star0 { stroke: var(--accent, #1F5C6B); } .hv-star1 { stroke: var(--ochre, #845C15); } .hv-star2 { stroke: var(--terra, #A8442B); } .hv-star3 { stroke: var(--r-italy, #4E7A55); }
-  .hv-star4 { stroke: var(--t-napo, #69607A); } .hv-star5 { stroke: var(--r-habsburg, #3E5A66); } .hv-star6 { stroke: var(--ink-3, #5B656B); } .hv-star7 { stroke: var(--r-yugo, #A8442B); }
+  .hv-star0 { stroke: var(--accent, var(--hv-s0)); } .hv-star1 { stroke: var(--ochre, var(--hv-s1)); } .hv-star2 { stroke: var(--terra, var(--hv-s2)); } .hv-star3 { stroke: var(--r-italy, var(--hv-s3)); }
+  .hv-star4 { stroke: var(--t-napo, var(--hv-s4)); } .hv-star5 { stroke: var(--r-habsburg, var(--hv-s5)); } .hv-star6 { stroke: var(--ink-3, var(--ink-2, var(--ink, var(--hv-s6)))); } .hv-star7 { stroke: var(--r-yugo, var(--hv-s7)); }
 
-  .hv-cbg { fill: color-mix(in srgb, var(--hv-c) 9%, var(--ground, #EDEBE5)); }
-  .hv-card { fill: var(--paper, #fff); stroke: var(--hv-c); stroke-width: 2.5; }
-  .hv-sp { fill: color-mix(in srgb, var(--hv-c) 10%, var(--paper, #fff)); stroke-width: 1.5; }
+  .hv-cbg { fill: color-mix(in srgb, var(--hv-c) 9%, var(--ground, var(--bg, var(--hv-ground)))); }
+  .hv-card { fill: var(--paper, var(--panel, var(--bg, #fff))); stroke: var(--hv-c); stroke-width: 2.5; }
+  .hv-sp { fill: color-mix(in srgb, var(--hv-c) 10%, var(--paper, var(--panel, var(--bg, #fff)))); stroke-width: 1.5; }
   .hv-weak { stroke-dasharray: 6 4; } .hv-liv { stroke-dasharray: 2 4; stroke-linecap: round; }
   .hv-cl { fill: none; stroke: var(--hv-c); stroke-width: 2.5; }
-  .hv-sib { fill: color-mix(in srgb, var(--hv-c) 55%, var(--ground, #EDEBE5)); }
-  .hv-ct { font-family: var(--sans, system-ui); font-size: 23px; fill: var(--ink, #16222A); }
-  .hv-cn { font-family: var(--sans, system-ui); font-size: 20px; fill: var(--ink-3, #5B656B); }
+  .hv-sib { fill: color-mix(in srgb, var(--hv-c) 55%, var(--ground, var(--bg, var(--hv-ground)))); }
+  .hv-ct { font-family: var(--sans, system-ui); font-size: 23px; fill: var(--ink, var(--hv-ink)); }
+  .hv-cn { font-family: var(--sans, system-ui); font-size: 20px; fill: var(--ink-3, var(--ink-2, var(--ink, var(--hv-ink)))); }
 
-  .hv-pbg { fill: color-mix(in srgb, var(--hv-c) 8%, var(--ground, #EDEBE5)); }
-  .hv-prow { fill: var(--paper, #fff); stroke: var(--rule-strong, #b6b2a6); stroke-width: 1.5; }
+  .hv-pbg { fill: color-mix(in srgb, var(--hv-c) 8%, var(--ground, var(--bg, var(--hv-ground)))); }
+  .hv-prow { fill: var(--paper, var(--panel, var(--bg, #fff))); stroke: var(--rule-strong, color-mix(in srgb, var(--ink, var(--hv-ink)) 32%, transparent)); stroke-width: 1.5; }
   .hv-pdot { fill: var(--hv-c); stroke: var(--hv-c); stroke-width: 3; }
-  .hv-pdot.hv-blk { fill: var(--paper, #fff); }
-  .hv-pn { font-family: var(--sans, system-ui); font-size: 28px; font-weight: 700; fill: var(--paper, #fff); }
+  .hv-pdot.hv-blk { fill: var(--paper, var(--panel, var(--bg, #fff))); }
+  .hv-pn { font-family: var(--sans, system-ui); font-size: 28px; font-weight: 700; fill: var(--paper, var(--panel, var(--bg, #fff))); }
   .hv-blk + .hv-pn { fill: var(--hv-c); }
-  .hv-pt { font-family: var(--sans, system-ui); font-size: 25px; fill: var(--ink, #16222A); }
-  .hv-pbox { fill: none; stroke: var(--ink-3, #5B656B); stroke-width: 2; }
+  .hv-pt { font-family: var(--sans, system-ui); font-size: 25px; fill: var(--ink, var(--hv-ink)); }
+  .hv-pbox { fill: none; stroke: var(--ink-3, var(--ink-2, var(--ink, var(--hv-ink)))); stroke-width: 2; }
 
-  .hv-words { margin-top: 10px; border: 1px solid var(--rule, #dcd6cc); border-radius: 6px; background: var(--panel, transparent); }
+  .hv-words { margin-top: 10px; border: 1px solid var(--rule, color-mix(in srgb, var(--ink, var(--hv-ink)) 18%, transparent)); border-radius: 6px; background: var(--panel, transparent); }
   .hv-words > summary { cursor: pointer; padding: 10px 14px; font-family: var(--sans, system-ui); font-size: 14px; font-weight: 600; color: var(--accent, inherit); }
-  .hv-words > summary:focus-visible { outline: 2px solid var(--accent-2, var(--accent, #1F5C6B)); outline-offset: 2px; }
+  .hv-words > summary:focus-visible { outline: 2px solid var(--accent-2, var(--accent, var(--ink, var(--hv-ink)))); outline-offset: 2px; }
   .hv-wgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 22px; padding: 2px 14px 14px; }
   .hv-w { min-width: 0; font-size: 14.5px; line-height: 1.5; }
   .hv-w h3 { font-family: var(--sans, system-ui); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; margin: 8px 0 4px; color: var(--ink-2, inherit); }

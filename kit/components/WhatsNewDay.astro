@@ -33,6 +33,8 @@ const qRow = (e) => (e.head + " " + e.more + " " + e.src + " " + e.place).toLowe
 const SHOW = 10;
 /* the ONE chip line under a row shows at most CHIPS chips (the page updated first, one, then the people); the rest fold into «and N more» */
 const CHIPS = 3;
+/* a correction's «About …» line names at most ABOUT people; the rest are in «and N more» (a <details>, so every link is still in the page): one Lerena day named about 60 */
+const ABOUT = 8;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const nCor = d.corrections.length, nRes = d.research.length;
 const dayCount = [nCor ? plural(nCor, "correction", "corrections") : "", nRes ? plural(nRes, "search", "searches") : ""].filter(Boolean).join(" · ");
@@ -55,7 +57,9 @@ const isExt = (e) => !!e.ext;
         <span class="wn-chip2 corrected"><i aria-hidden="true">{CARD.corrected.glyph}</i> {CARD.corrected.label}</span>
         <a class="wn-head" href={u(e.href)} title="Open this correction">{e.head}<span class="wn-go" aria-hidden="true"> →</span></a>
         {e.people.list.length > 0 && (
-          <span class="wn-about">About {e.people.list.map(([h, n], i) => <>{i > 0 && ", "}<a href={u(h)}>{n}</a></>)}</span>
+          <span class="wn-about">About {e.people.list.slice(0, ABOUT).map(([h, n], i) => <>{i > 0 && ", "}<a href={u(h)}>{n}</a></>)}
+            {e.people.list.length > ABOUT && <>{" "}<details class="wn-abm"><summary>and {e.people.list.length - ABOUT} more</summary>{e.people.list.slice(ABOUT).map(([h, n], i) => <>{i > 0 && ", "}<a href={u(h)}>{n}</a></>)}</details></>}
+          </span>
         )}
       </li>
     ))}

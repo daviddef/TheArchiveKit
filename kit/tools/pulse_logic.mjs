@@ -66,6 +66,10 @@ const CASES = [
 ];
 const TILES = (lib) => lib.tiles({ counts: { people: 0, sources: 5, logged: 3, walked: 0, corrections: 0, done: 2, open: 1 } }).map((t) => t[1]).join(",");
 
+const ALL = (n) => ({ counts: { people: n, sources: n, logged: n, walked: n, corrections: n, done: n, open: 0 } });
+const ONES = (lib) => lib.tiles(ALL(1)).map((t) => t[0] + " " + t[1]).join(",");
+const TWOS = (lib) => lib.tiles(ALL(2)).map((t) => t[0] + " " + t[1]).join(",");
+
 async function failing(lib) {
   const out = [];
   for (const c of CASES) {
@@ -73,11 +77,13 @@ async function failing(lib) {
     if (!c.want(p)) out.push(c.id);
   }
   if (TILES(lib) !== "searches,tasks done,sources") out.push("tiles-hide-zero");
+  /* the name agrees with the figure: "1 books walked" was printed on /whats-new/ (28 December 2026) */
+  if (ONES(lib) !== "1 person,1 search,1 book walked,1 correction,1 task done,1 source" || TWOS(lib) !== "2 people,2 searches,2 books walked,2 corrections,2 tasks done,2 sources") out.push("tiles-plural");
   return out;
 }
 const real = await import(pathToFileURL(libPath).href);
 const fails = await failing(real);
-ok("the real library passes every case (" + (CASES.length + 1) + ")", fails.length === 0, fails.join(", "));
+ok("the real library passes every case (" + (CASES.length + 2) + ")", fails.length === 0, fails.join(", "));
 for (const c of CASES) ok("case " + c.id, !fails.includes(c.id));
 
 /* with no o.today the build day is now, in UTC: a row dated tomorrow-UTC is kept, one dated the day after that is not (this is the line the Falco rows hit) */
@@ -118,6 +124,7 @@ const BREAK = [
   ["source-name-link-group", "/^https?:\\/\\//i.test(x.trim())", "true"],
   ["deep-link-phrase", 'return t.length >= 3 && t.length <= 120 ? t : "";', 'return "";'],
   ["tiles-hide-zero", ".filter(([n]) => n > 0)", ""],
+  ["tiles-plural", "n === 1 ? one : many", "many"],
 ];
 for (const [id, from, to, where] of BREAK) {
   /* a rule that lives in lib/when.js (the date reading, shared with the corrections page) is broken there, in a copy of the folder */

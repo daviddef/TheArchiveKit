@@ -262,15 +262,16 @@ export const fmtDay = (iso, exact = true) => {
 };
 export const nf = (n) => n.toLocaleString("en-GB");
 
-/* the numbers of the panel and of the top of /whats-new/: [figure, name, what it counts]; a number the archive has none of is not shown */
+/* the numbers of the panel and of the top of /whats-new/: [figure, name, what it counts]; a number the archive has none of is not shown.
+   The name agrees with the figure (28 December 2026: "1 books walked" was printed): one has a singular, every other number the plural. */
 export const tiles = (pulse) => {
   const c = pulse.counts;
   return [
-    [c.people, "people", "in the register"],
-    [c.logged, "searches", "of registers and sources logged"],
-    [c.walked, "books walked", "every entry of the book read"],
-    [c.corrections, "corrections", "claims withdrawn or fixed, in the open"],
-    [c.done, "tasks done", `${nf(c.open)} still open`],
-    [c.sources, "sources", "named and described"],
-  ].filter(([n]) => n > 0).map(([n, l, d]) => [nf(n), l, d]);
+    [c.people, "person", "people", "in the register"],
+    [c.logged, "search", "searches", "of registers and sources logged"],
+    [c.walked, "book walked", "books walked", "every entry of the book read"],
+    [c.corrections, "correction", "corrections", "claims withdrawn or fixed, in the open"],
+    [c.done, "task done", "tasks done", `${nf(c.open)} still open`],
+    [c.sources, "source", "sources", "named and described"],
+  ].filter(([n]) => n > 0).map(([n, one, many, d]) => [nf(n), n === 1 ? one : many, d]);
 };
