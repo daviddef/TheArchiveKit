@@ -15,6 +15,8 @@
  * (whether the Record Atlas has the row). Without `receipts` the entries are as they were and `atlas` is null.
  */
 import { rowkey, stateOf } from "./receipts.js";
+/* What's new v3 (28 December 2026): the pure pieces behind the nine improvements live in ./wn.js; this file only reads the extra row fields with them */
+import { makeGuard, NO_GUARD, chipOf, parsePageRanges, waypointOf, snapFor } from "./wn.js";
 
 /* the card kinds of the timeline (Record Atlas's vocabulary): a day's searches fold into ONE research card, each correction is its own */
 import { corrIdMap } from "./corrections.js";
@@ -85,12 +87,14 @@ const updatedOf = (r) => {
 };
 /* WHO a finding is for: the row's `for` entries ["/path/", "Name"] (the archive's own pages for the people, once each, in order), or `nobody: true`
    ("read, and no new person"). The names are the labels the archive gives its OWN pages for them, so a person the archive does not publish is never here. */
-const peopleOf = (r) => {
+const peopleOf = (r, guard = NO_GUARD) => {
   const seen = new Set(), list = [];
   for (const e of Array.isArray(r.for) ? r.for : []) {
     if (!Array.isArray(e) || typeof e[0] !== "string" || !e[0].startsWith("/") || e[0].startsWith("//") || seen.has(e[0])) continue;
     const name = clean(e[1]);
     if (!name) continue;
+    /* the archive's withheld people (o.living): a person link to one of them is dropped, as if the archive had no page for them */
+    if (guard.path(e[0]) || guard.text(name)) continue;
     seen.add(e[0]);
     list.push([e[0], name]);
   }
@@ -134,6 +138,10 @@ const FIELDS = {
   url: ["url", "href"],
   cwhen: ["when", "date"],
   cwhat: ["what", "what_was_said", "was"],
+  /* v3: the short «was» / «now» chips of a correction, and the tags of a search row (all optional) */
+  cwas: ["wasChip"],
+  cnow: ["nowChip"],
+  tags: ["tags"],
 };
 
 /**
@@ -143,6 +151,11 @@ const FIELDS = {
  *   logHref / correctionsHref: where the archive's own pages are ("/searched/", "/corrections/")
  *   today: "YYYY-MM-DD", the build's UTC day (default: now). A work date up to ONE DAY after it is kept (the researcher's local day can be ahead of UTC); later is dropped.
  *   receipts: { live, main, asOf } from loadReceipts() (kit/lib/receipts.js), or null/absent: the entries then carry no Atlas state and nothing else changes
+ *   living: { paths, slugs, names, cutoffYear } (optional, 28 December 2026): the people the archive withholds. A `for` person on one of those pages (or with one of those
+ *           names) is dropped from every row, a was / now chip that names one, or carries a year on or after cutoffYear, is dropped, and so the people strip and the feed
+ *           (built from these entries) never show them. Absent: nothing is dropped beyond what the archive's own `for` lists already leave out.
+ *   snapshots: the archive's data/snapshots.json rows (optional): a row with `snap: "<id>"`, or a snapshot captured on the row's day that supports a person the row was
+ *           found for, gets `snap` {id, file, w, h, alt}: the thumbnail beside it. Absent: no row has one.
  */
 export function buildPulse(o = {}) {
   const F = { ...FIELDS, ...(o.fields || {}) };
@@ -155,6 +168,7 @@ export function buildPulse(o = {}) {
   const tomorrow = dayAfter(today);
   const okDate = (w) => w && +w.iso.slice(0, 4) >= 2020 && w.iso <= tomorrow;
 
+  const guard = o.living ? (typeof o.living.chip === "function" ? o.living : makeGuard(o.living)) : NO_GUARD;
   const log = rowsOf(o.searched), cor = rowsOf(o.corrections);
   const rc = o.receipts && (o.receipts.live || o.receipts.main) ? o.receipts : null;
   const entries = [];
@@ -167,6 +181,9 @@ export function buildPulse(o = {}) {
     const pages = String(first(r, F.pages));
     const srcText = clip(first(r, F.src), 120);
     const key = rowkey(r);
+    const people = peopleOf(r, guard);
+    const rawTags = first(r, F.tags);
+    const tags = Array.isArray(rawTags) ? [...new Set(rawTags.filter((t) => typeof t === "string").map((t) => clean(t).replace(/\|/g, "/")).filter((t) => t && t.length <= 28))].slice(0, 16) : [];
     entries.push({
       iso: w.iso, exact: w.exact, kind, order: i,
       head: ev ? clean(ev[1]) : clip(first(r, F.what) || first(r, F.src), 120),
@@ -181,7 +198,10 @@ export function buildPulse(o = {}) {
       walked: r.walked === true,
       place: place.length > 0 && place.length <= 32 && !/[·;]/.test(place) ? place.trim() : "",
       pages: pages.length > 0 && pages.length <= 24 ? pages.trim() : "",
-      key, atlas: rc ? stateOf(key, rc.live, rc.main) : null, updated: updatedOf(r), people: peopleOf(r),
+      key, atlas: rc ? stateOf(key, rc.live, rc.main) : null, updated: updatedOf(r), people,
+      /* v3: the tags, the page ranges the row read (null unless the field is wholly page numbers), the waypoint they belong to, the thumbnail */
+      tags, pg: parsePageRanges(first(r, F.pages)), wk: waypointOf(r, String(first(r, F.src))),
+      snap: snapFor(r, w.iso, people.list, o.snapshots, guard),
     });
   });
   /* each correction links to ITS OWN entry on the corrections page (the anchor lib/corrections.js makes from the row), and names who it is about
@@ -191,7 +211,9 @@ export function buildPulse(o = {}) {
     const w = parseWhen(first(r, F.cwhen));
     const what = first(r, F.cwhat);
     if (!okDate(w) || !what) return;
-    entries.push({ iso: w.iso, exact: w.exact, kind: "corrected", order: 100000 + i, head: clip(what, 160), title: clip(what, 160), more: "", src: "", provider: "", ext: "", story: "", href: corHref.replace(/#.*$/, "") + "#" + cids.get(r), walked: false, place: "", pages: "", key: "", atlas: null, updated: { pages: [], logOnly: false }, people: peopleOf(r) });
+    entries.push({ iso: w.iso, exact: w.exact, kind: "corrected", order: 100000 + i, head: clip(what, 160), title: clip(what, 160), more: "", src: "", provider: "", ext: "", story: "", href: corHref.replace(/#.*$/, "") + "#" + cids.get(r), walked: false, place: "", pages: "", key: "", atlas: null, updated: { pages: [], logOnly: false }, people: peopleOf(r, guard), tags: [], pg: null, wk: "", snap: null,
+      /* v3: the short chips «was: X · now: Y» (the archive's own words, already short; a long or guarded chip is "") */
+      wasChip: chipOf(first(r, F.cwas), guard), nowChip: chipOf(first(r, F.cnow), guard) });
   });
   /* newest first; within a day, the later row of the log first */
   entries.sort((a, b) => (a.iso < b.iso ? 1 : a.iso > b.iso ? -1 : b.order - a.order));
@@ -241,6 +263,10 @@ export function buildPulse(o = {}) {
   const c = o.counts || {};
   return {
     entries, days, cards, latest, weekFrom, week, total,
+    /* the build's UTC day: the page and the older-days route both cut the log at it, so they cannot disagree about which days are inline */
+    today,
+    /* the archive's withheld people (see `living`): the page, the strip and the feed ask it again before they print a name */
+    guard,
     atlas: rc ? { asOf: rc.asOf || "", live: !!rc.live, main: !!rc.main } : null,
     counts: {
       people: c.people || 0,

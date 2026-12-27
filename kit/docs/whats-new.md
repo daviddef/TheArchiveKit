@@ -70,6 +70,93 @@ Found when the denser page went to all eight archives, and fixed here (`kit/tool
 * **The phone toolbar** is two lines and about 70px (it was 88): the period and the word box on the first, the chips on the second, which scrolls sideways under a fade at its right edge so the next chip peeks out (the period buttons used to share that strip, so only ALL showed). «Last» is dropped from the period buttons on a phone ("7 days", "30 days", "Everything") and stays in the button's name for a screen reader. `data-k`, `data-days`, `data-key`, `data-state` and `.wn-ax` are unchanged.
 * **A correction's «About …» line names at most 8 people** and folds the rest under «and N more» (`.wn-abm`, a `<details>`; every link stays in the page). One Lerena day named about 60.
 
+## Version 3 (28 December 2026): nine additions, all optional or additive
+
+`kit/lib/wn.js` holds the pure logic (tested by `kit/tools/wn_logic.mjs`), `kit/lib/wn.client.js` the page script (it moved out of the component; same behaviour plus the new parts), `kit/lib/wn-routes.js` the two route factories. **An archive that adds nothing renders the same rows, filters and receipts hooks as before** (`data-key`, `data-state`, `.wn-ax`, `data-k`, `data-days` are untouched; `kit/tools/wn_compat.py --before OLD_DIST --after NEW_DIST` compares two builds, and its selftest plants each kind of difference). What changes with no wiring at all: items 2, 4, 5, 6 and 7 appear (they are built from the rows the page already has), the toolbar gains a «Filters» button only if the log has a source, place or tag facet, and a row with a cropped snapshot shows its thumbnail if the archive passes `snapshots` (item 9).
+
+| # | What | Needs |
+|---|------|-------|
+| 1 | **Load less up front**: draw the newest period, keep older days in files | two small files (below), `<WhatsNew older />` |
+| 2 | **New since your last visit** (`localStorage` only) | nothing |
+| 3 | **Corrections as was / now** chips | optional row fields `wasChip`, `nowChip` |
+| 4 | **People this period** strip | nothing (living guard: `buildPulse({ living })`) |
+| 5 | **Research calendar** (a year strip, one square a day) | nothing |
+| 6 | **Pages read** («3 books walked, 1,204 images read») | nothing (reads each row's `pages`) |
+| 7 | **Filter by source, place, family tag** | nothing (only the facets the data has) |
+| 8 | **Atom feed** | one route file, `<WhatsNew feed="/whats-new.atom" />` |
+| 9 | **Thumbnails on finds** | `buildPulse({ snapshots })`, rows with `snap` |
+
+### 1. Load less up front
+
+Wire two things. `site/src/pages/whats-new-older/[chunk].json.js`:
+
+```js
+import { olderDaysRoute } from "@daviddef/archive-kit/lib/wn-routes.js";
+import WhatsNewDay from "@daviddef/archive-kit/components/WhatsNewDay.astro";
+import { pulse } from "../../lib/pulse.js";
+export const { getStaticPaths, GET } = olderDaysRoute(pulse, { Day: WhatsNewDay, atlasId: "ARCHIVE" });
+```
+
+and `<WhatsNew pulse={pulse} older … />` in the page (`older` = `true`, or the folder `"/whats-new-older/"`). (The component is passed in because a `.js` file in `node_modules` is loaded by Node, which cannot import `.astro`; pass `base` too if the site has a base path.) The page then draws the newest **30 days** (at most about 600 rows) and everything older waits in `/whats-new-older/<newest-day>.json` (`{ v:1, w, key, rows, html }`: the days already drawn by the same component, about 250 rows a file). If the last 30 days are empty the page opens on the most recent period that has entries and says so («Nothing was recorded in the last 30 days. This is the most recent work, up to 18 October 2026»): this is what Luwinski and Blažević now show instead of «Nothing recorded in the last 7 days». An archive whose older part is small (under 80 rows) is drawn whole, as before.
+
+* **The numbers stay true for the whole log.** The chips, the period buttons and the strip are computed at build time from every day (`#wn-data`, a JSON table of one line a day) and read from that table, not from the DOM, so «Everything» says 1,799 before one file is loaded.
+* **«Show earlier days»** is a button at the end of the list. On a device with a mouse (`(hover:hover) and (pointer:fine)`) an IntersectionObserver also presses it when it scrolls into view; **on a phone or tablet it never loads on its own**: a swipe to the end of a page must not pull 400 KB over a mobile connection or move what you are reading. (Our call; change `autoLoad` in `wn.client.js` to change it.)
+* **The word box and the facets search the older days too**: the first word typed (or facet chosen) loads the remaining files, says «Loading the earlier days so the whole log can be searched…» and then filters everything.
+* **A calendar square or a `#d2026-…` link to an older day** loads files back to that day, then scrolls to it.
+* **Receipts** work for later fragments: `receipts.client.js` caches the deployed receipts and paints each fragment as it arrives (`wn:days`).
+* **No file, no change.** Without `older`, everything stays inline and the newest 25 days open, exactly as before. The script refuses to fetch if the page and the file disagree on version or on whether receipts were wired (`w`), and the page says «Older days could not be loaded» with a link to the log if a file fails.
+* `checkpulse.py` verifies every file the page lists: built, JSON, version 1, same `wired` flag, the row count the page claims, and that the whole log adds up to the badge.
+
+### 2. New since your last visit
+
+The script stores `{newest day seen, how many that day held}` under `wn-seen:<path>` in `localStorage` (every access in try/catch; with storage blocked the page renders as before). A new entry is one on a day newer than the stored day (or more entries on that day, shown as a count on the day header). After 6 hours away a visit becomes a «new» visit: entries get a small «new» mark and one line shows «12 new since 21 December», **Jump to the first** and **Mark all as seen**. The first visit shows no marks. Nothing is sent anywhere. Off: `<WhatsNew newSince={false} />`.
+
+### 3. Corrections as «was» / «now»
+
+A correction card shows two short chips, **was: X · now: Y**, before the long sentence, when the row has them. The long fields already exist and differ by archive (Defranceschi `said`/`true`, Falco `was`/`now`, Lerena `what_was_said`/`what_is_true`), so the new chip fields are **`wasChip`** and **`nowChip`** (short plain strings, 70 characters at most; either may be absent). Say both: the tree says X, the register says Y; the chips never imply the tree was silently changed. Without the fields the card is exactly as before.
+
+**Wording rule.** No living person is named or dated in a chip. `buildPulse({ living: { paths, slugs, names, cutoffYear } })` drops a chip that names a withheld person or carries a year on or after the cutoff (1946 in 2026: the living rule), and the card then shows the long sentence only (tested in `wn_logic.mjs`). `python3 kit/tools/corr_split.py --corrections site/src/data/corrections.json [--was said --now true] [--living living.json]` **proposes** chips from the common sentence patterns (a quoted claim, «X, not Y», one year against another, a bold opening) and prints them with the rule used and review flags (`living-year`, `living-name`, `maybe-a-name`, `clipped`). It never writes a file (its selftest checks the input is unchanged); a person copies the ones they accept.
+
+### 4. People this period
+
+A line under the numbers: «People in this period: A, B, C and 12 more», each a link to the person page, de-duplicated and newest first, from the `for` links the found rows already carry. It follows the period button (the script rebuilds it from the rows on screen; for «Everything» it uses the whole-log list in `#wn-data`). Living people are never shown: pass `living` to `buildPulse` (the same paths, slugs and names the person pages withhold); a row whose person is withheld stays withheld, in the strip, the feed and the row's own «found for» chip. Without `living`, only what the existing rules already let through is shown. Off: `people={false}`.
+
+### 5. Research calendar
+
+`<details id="wn-cal">`: one square a day for the last 13 to 52 weeks, Monday-first columns, shaded 0 to 4 by the number of searches (a square-root scale so one busy day does not flatten the rest). Built at build time from the dates and counts only, no names. Each square is a link `#d2026-12-12` with the label «12 Dec: 4 searches», at least 24 × 24 px (a tap target), focusable; with no script it is a plain anchor to the day, and a day in a file loads and scrolls to it. Off: `calendar={false}`.
+
+### 6. Pages read
+
+A line in the numbers strip and under each period button: «In this period: 3 books walked, 1,204 images read». The parser (`parsePageRanges` in `wn.js`) reads `1-47, 60-72`, `p. 12`, `images 7–8` and `3, 5, 9`, ignores rows with no usable numbers, **never counts an overlapping range of the same waypoint twice** (it merges ranges per waypoint), and counts `walked:true` rows separately as books walked (distinct waypoints). It uses the strip's pluralisation helper. Free text such as «whole volume» is not guessed.
+
+### 7. Filter by source, place or family tag
+
+A **Filters** button on the toolbar's first line (icon only on a phone) opens a panel below the toolbar (so the toolbar stays 69 px at 375 and at most 83 px at 768 and up) with a dropdown for each facet the data has: **Source** (the provider), **Place**, and **Tag** (the row's `tags`, minus outcome words such as «found»; label with `tagLabel="Family line"`, hide some with `skipTags`). A facet needs at least two values. They combine (AND) with the period, the chips and the word box, the counts update, and the button says «Filters · 2». Off: `facets={false}`.
+
+### 8. A feed
+
+`site/src/pages/whats-new.atom.js`:
+
+```js
+import { atomRoute } from "@daviddef/archive-kit/lib/wn-routes.js";
+import { pulse } from "../lib/pulse.js";
+export const GET = atomRoute(pulse, { title: "ARCHIVE: what's new" });
+```
+
+and `<WhatsNew feed="/whats-new.atom" />`. The last 50 entries (title, date, link to the day's anchor, a summary of the text the page shows), built from the same filtered list as the page, so the living guard applies; absolute URLs come from `site` in `astro.config.mjs`, the one `sitemap.py` reads. The page gets a small «Feed» link in its footer and a `<link rel="alternate" type="application/atom+xml">` (put in the head by the script; if the layout has a `head` slot, pass it `<link rel="alternate" … slot="head">` as well, for readers that do not run script). `checkpulse.py` checks the feed is well-formed Atom, at most 50 entries, absolute links.
+
+### 9. Thumbnails on finds
+
+Pass the archive's own snapshot rows (`site/src/data/snapshots.json`) to `buildPulse({ snapshots })`; a found row with `snap: "<snapshot id>"` (or whose `for` people match a snapshot's) shows a 64 × 48 thumbnail (fixed box, `loading="lazy"`, alt «The page behind this reading: …») linking to `/snapshots/#<id>`. It only ever uses the cropped snapshot the archive already publishes (`imageHref` in `lib/snapshots.js`); nothing is fetched, copied or added.
+
+### New row fields and options
+
+`wasChip`, `nowChip` (correction rows); `snap` (research rows); `tags` (read already, now also a facet); `pages` (read for item 6). `buildPulse` options `living` and `snapshots`; `WhatsNew` props `older`, `feed`, `snapHref`, `tagLabel`, `skipTags`, `people`, `calendar`, `facets`, `newSince`. Tools: `wn_logic.mjs`, `corr_split.py --selftest`, `wn_compat.py --selftest` (all in `npm test`).
+
+### Known quirks
+
+* The «books walked» tile in the numbers strip counts walked **rows** (`lib/pulse.js` `tiles()`), not distinct books, so it can read higher than the pages line, which counts distinct waypoints (Luwinski: 9 rows, 7 books). Left as it was.
+
 ## Under each row: the Atlas and the pages updated (optional, 12 November 2026)
 
 An archive can show, under each search row, whether the Record Atlas has it and which of its own pages the finding went into, with a gate that new found rows name one:

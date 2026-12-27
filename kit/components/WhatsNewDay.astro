@@ -12,11 +12,15 @@
    cards beneath at the full width; the CORRECTED / RESEARCH label is a small chip at the head of the card, a 3px coloured edge says it again, never a column.
    A row is a tight two-line unit (title + place, then the muted sentence) with its result pill and its Atlas pill together on the right (under the text on a phone),
    and ONE chip line beneath: at most three chips (the page the row updated, then the people it was found for), the rest under «and N more».
-   props: d (a day of buildPulse), logHref, wired */
+   v3 (28 December 2026, all optional; with none of them the markup above is unchanged except one additive attribute, `data-t`, on a row whose log row has tags):
+   a correction that carries `wasChip` / `nowChip` shows «was: X · now: Y» as two short chips (kit/docs/whats-new.md, "Was and now"); a row with a `snap`
+   (the archive's own cropped snapshot, from buildPulse({ snapshots })) shows it as a small thumbnail that opens /snapshots/#id, in a box of fixed size so nothing moves.
+   props: d (a day of buildPulse), logHref, wired, snapHref */
 import { u } from "../lib/url.js";
 import { CARD, KIND, pagesLabel } from "../lib/pulse.js";
 import { STATE_LABEL } from "../lib/receipts.js";
-const { d, logHref = "/searched/", wired = false } = Astro.props;
+import { imageHref } from "../lib/snapshots.js";
+const { d, logHref = "/searched/", wired = false, snapHref = "/snapshots/" } = Astro.props;
 /* the Atlas pages after the first, one link per page: several marks can sit on one page (the receipts' hrefs are page paths, no anchors) */
 const otherPages = (a) => { const seen = new Set([a.href]); return a.marks.filter((m) => !seen.has(m[1]) && seen.add(m[1])); };
 const GLYPH = { "in-atlas": "✓", "going-live": "↻", "not-sent": "○", "nothing-to-send": "–" };
@@ -54,7 +58,13 @@ const isExt = (e) => !!e.ext;
   <ul class="wn-items">
     {d.corrections.map((e) => (
       <li class="wn-item" data-type="corrected" data-q={e.head.toLowerCase()}>
-        <span class="wn-chip2 corrected"><i aria-hidden="true">{CARD.corrected.glyph}</i> {CARD.corrected.label}</span>
+        {(e.wasChip || e.nowChip) ? (
+          <div class="wn-wh">
+            <span class="wn-chip2 corrected"><i aria-hidden="true">{CARD.corrected.glyph}</i> {CARD.corrected.label}</span>
+            {e.wasChip && <span class="wn-wc wn-was" title="What was said before (the tree or an earlier note)"><i>was:</i> {e.wasChip}</span>}
+            {e.nowChip && <span class="wn-wc wn-now" title="What the record says"><i>now:</i> {e.nowChip}</span>}
+          </div>
+        ) : <span class="wn-chip2 corrected"><i aria-hidden="true">{CARD.corrected.glyph}</i> {CARD.corrected.label}</span>}
         <a class="wn-head" href={u(e.href)} title="Open this correction">{e.head}<span class="wn-go" aria-hidden="true"> →</span></a>
         {e.people.list.length > 0 && (
           <span class="wn-about">About {e.people.list.slice(0, ABOUT).map(([h, n], i) => <>{i > 0 && ", "}<a href={u(h)}>{n}</a></>)}
@@ -75,8 +85,9 @@ const isExt = (e) => !!e.ext;
               const upShown = upPages.slice(0, 1), upRest = upPages.slice(1);
               const forShown = e.people.list.slice(0, CHIPS - upShown.length), forRest = e.people.list.slice(CHIPS - upShown.length);
               return (
-              <div class="wn-row" data-q={qRow(e)} data-o={e.kind}>
+              <div class="wn-row" data-q={qRow(e)} data-o={e.kind} data-t={e.tags && e.tags.length ? e.tags.join("|") : undefined}>
                 <div class="wn-rt">
+                  {e.snap && <a class="wn-th" href={u(snapHref) + "#" + e.snap.id} title="Open the page behind this reading"><img src={imageHref(e.snap.file, u)} alt={"The page behind this reading: " + e.snap.alt} width="64" height="48" loading="lazy" decoding="async" /></a>}
                   <a class="wn-ta" href={hrefOf(e)} rel={isExt(e) ? "noopener" : undefined} title={isExt(e) ? "Open the record at its source" : undefined}>{e.title}{isExt(e) && <span class="wn-ext" aria-hidden="true"> ↗</span>}</a>
                   {e.place && <span class="wn-rp">{e.place}</span>}
                   <span class="wn-rn">{pagesLabel(e.pages)}</span>
