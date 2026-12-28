@@ -112,6 +112,73 @@ with tempfile.TemporaryDirectory() as root:
     check("an item number needs its archive named", "<p>item 12345</p>", [], ["item 12345"])
     check("and is linked when it is", "<p>NAA: A1, item 12345</p>", [("record", "item 12345")])
 
+
+# the older-days files of /whats-new/ (28 December 2026): the same rules over the `html` of each file the page lists, and over a stray whats-new*older*/*.json
+import io  # noqa: E402
+from contextlib import redirect_stdout  # noqa: E402
+
+with tempfile.TemporaryDirectory() as root:
+    os.makedirs(os.path.join(root, "site", "src", "data"))
+    with open(os.path.join(root, "site", "src", "data", "records.json"), "w") as fh:
+        json.dump(RECORDS, fh)
+    with open(os.path.join(root, "site", "src", "data", "source-links.json"), "w") as fh:
+        json.dump(OWN, fh)
+    dist = os.path.join(root, "dist")
+    for d in ("whats-new", "whats-new-older", "elsewhere-older-days", "whats-new-olderdays"):
+        os.makedirs(os.path.join(dist, d))
+    row = '<div class="wn-day"><div class="wn-row"><span class="wn-src">%s</span> <b class="wn-h">Alpha</b></div><div class="wn-row"><a href="/x/">%s</a></div></div>'
+    wn = {"v": "1", "b": "/whats-new-older/", "c": [["2026-10-01", "2026-10-01", "2026-09-20", 2]]}
+    page = ('<html><head></head><body><main><div class="wn-row">no citation here</div></main>'
+            '<script type="application/json" id="wn-data">%s</script></body></html>' % json.dumps(wn))
+    with open(os.path.join(dist, "whats-new", "index.html"), "w") as fh:
+        fh.write(page)
+    listed = os.path.join(dist, "whats-new-older", "2026-10-01.json")
+    stray = os.path.join(dist, "whats-new-olderdays", "2026-08-01.json")
+    other = os.path.join(dist, "elsewhere-older-days", "x.json")
+    sample = {"v": 1, "w": 0, "key": "2026-10-01", "rows": 2, "html": row % ("PROB 11/1/2 &amp; Lady&#39;s Newspaper \u00e9", "HO 107/9")}
+    with open(listed, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(sample, ensure_ascii=False, separators=(",", ":")))
+    with open(stray, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(dict(sample, key="2026-08-01", html=row % ("HO 107/9", "x")), ensure_ascii=False, separators=(",", ":")))
+    with open(other, "w", encoding="utf-8") as fh:        # a folder that is not the route's and that no page lists: not touched
+        fh.write(json.dumps({"html": "<p>HO 107/9</p>"}))
+    with open(os.path.join(dist, "whats-new-older", "notes.json"), "w") as fh:      # not a day file (no html): left as it is
+        fh.write('{"a":1}')
+    before = {p: open(p, encoding="utf-8").read() for p in (listed, stray, other, os.path.join(dist, "whats-new", "index.html"))}
+
+    def run_main(*extra):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = S.main(["--dist", dist, "--root", root] + list(extra))
+        return rc, buf.getvalue()
+
+    rc, msg = run_main("--check")
+    if rc or any(open(p, encoding="utf-8").read() != t for p, t in before.items()):
+        fails.append("older files: --check wrote something (%s)" % msg)
+    if "older-day files" not in msg:
+        fails.append("older files: the summary does not count them: %s" % msg)
+    rc, msg = run_main()
+    got = json.load(open(listed, encoding="utf-8"))
+    if rc or got["html"].count('class="src-link"') != 2 or "HO 107/9</a>" not in got["html"] or "PROB 11/1/2</a>" not in got["html"]:
+        fails.append("older files: the listed file was not linked (%s): %s" % (msg, got["html"][:200]))
+    if "Lady&#39;s Newspaper" not in got["html"] or "\\u00e9" in open(listed, encoding="utf-8").read() or \
+       '<a href="/x/">HO 107/9</a>' not in got["html"]:
+        fails.append("older files: an entity, an accent or a link that was already there was rewritten: %s" % got["html"])
+    if {k: v for k, v in got.items() if k != "html"} != {k: v for k, v in sample.items() if k != "html"}:
+        fails.append("older files: the file's other fields changed")
+    if json.load(open(stray, encoding="utf-8"))["html"].count('class="src-link"') != 1:
+        fails.append("older files: a whats-new*older* file no page lists was not linked")
+    if open(other, encoding="utf-8").read() != before[other] or open(os.path.join(dist, "whats-new-older", "notes.json")).read() != '{"a":1}':
+        fails.append("older files: a file that is not a day file of the route was touched")
+    if '<style data-sourcelink>' not in open(os.path.join(dist, "whats-new", "index.html"), encoding="utf-8").read():
+        fails.append("older files: a page whose links are all in its files has no stylesheet for them")
+    if "<style" in got["html"]:
+        fails.append("older files: a fragment got its own <style>")
+    after = {p: open(p, encoding="utf-8").read() for p in before}
+    rc, msg = run_main()
+    if any(open(p, encoding="utf-8").read() != t for p, t in after.items()):
+        fails.append("older files: a second run changed something")
+
 for f in fails:
     print("FAIL", f)
 print("sourcelink selftest: %s" % ("%d failure(s)" % len(fails) if fails else "ok"))

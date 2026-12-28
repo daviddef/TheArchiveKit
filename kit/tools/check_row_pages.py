@@ -61,6 +61,9 @@ import re
 import sys
 import unicodedata
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import wnolder  # noqa: E402       # the older days of /whats-new/ live in files: an anchor on one is not missing
+
 # --- the same words and dates as kit/lib/pulse.js (receipts_logic.mjs holds the two together) ---
 OUTCOME = {
     "hit": "found", "yield": "found", "found": "found",
@@ -189,7 +192,7 @@ def deep_problems(r, i, dist, deep_min_kb, F, cache):
             cache[pf] = (h, len(h.encode("utf-8")) / 1024.0, None)
         h, kb, lines = cache[pf]
         tag = "%s: ev %s" % (label(i, r, F), base)
-        if anchor and not anchor_exists(h, anchor):
+        if anchor and not anchor_exists(h, anchor) and not (' id="wn-data"' in h and anchor in wnolder.older_ids(dist, h)):
             out.append("%s has the anchor #%s, which is not an id in the built page" % (tag, anchor))
         if phrase is not None:
             if not isinstance(phrase, str) or not (3 <= len(" ".join(phrase.split())) <= 120):

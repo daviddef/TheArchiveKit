@@ -73,6 +73,35 @@ ok("the older days are painted with the Atlas receipts already read (a wn:days e
 ok("an empty period says which day the latest entry is and offers everything (it used to say «Nothing recorded in the last 7 days» and stop)", /Show everything/.test(js) && /The latest entry is /.test(js) && /Nothing recorded yet\./.test(js));
 ok("a quiet archive opens on the period that has work and says so (server line and script line)", /id="wn-stale"/.test(wn) && /Nothing was recorded in the last 30 days\. This is the most recent work/.test(js));
 
+/* 5. the word box (28 December 2026): «Filter: F» on a 375px phone, «Filter: Alpha, Beta,» at 768px. A phone's box says «Filter»; elsewhere the box is 240px, and it ends a long placeholder with an ellipsis */
+ok("the word box is 240px where there is room (it was its 20 default characters, 148px) and may shrink; the input fills it", /\.wn-find\{[^}]*flex:0 1 240px[^}]*min-width:0/.test(css) && /\.wn-find input\{[^}]*width:100%[^}]*box-sizing:border-box/.test(css));
+ok("a placeholder too long for the box ends in an ellipsis, not a hard cut", /\.wn-find input\{[^}]*text-overflow:ellipsis/.test(css) && /\.wn-find input::placeholder\{text-overflow:ellipsis\}/.test(css));
+ok("the built placeholder is unchanged (wn_compat compares it): «Filter: <tries>», else «Filter by a word»", /placeholder=\{tries \? "Filter: " \+ tries : "Filter by a word"\}/.test(wn));
+{
+  const snip = (js.match(/if \(q && document\.createElement\) \{[\s\S]*?\n  \}\n/) || [""])[0];
+  ok("the script measures the placeholder with the box's own font and falls back to «Filter»", /measureText\(phFull\)\.width <= room/.test(snip) && /"Filter"/.test(snip) && /addEventListener\("resize", phFit\)/.test(snip) && !/matchMedia/.test(snip) && /new ResizeObserver\(phFit\)\.observe\(q\)/.test(snip));
+  /* a stub page: the box is `width` px wide with 12px padding each side, and a character is 7px wide */
+  const run = (tries, width) => {
+    const attrs = { placeholder: tries }; let onResize = null, ready = null;
+    const q = { clientWidth: width, getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } };
+    const doc = { createElement: () => ({ getContext: () => ({ font: "", measureText: function (t) { return { width: t.length * 7 }; } }) }), fonts: { ready: { then: (f) => { ready = f; } } } };
+    const win = { addEventListener: (e, f) => { if (e === "resize") onResize = f; } };
+    new Function("q", "document", "window", "getComputedStyle", snip)(q, doc, win, () => ({ fontStyle: "normal", fontWeight: "400", fontSize: "13px", fontFamily: "x", paddingLeft: "12px", paddingRight: "12px" }));
+    return { attrs, q, resize: (w) => { q.clientWidth = w; onResize(); }, ready: () => ready && ready() };
+  };
+  const WORDS = "Filter: Alpha, Beta, Gamma";            // 26 characters = 182px
+  const phone = run(WORDS, 83), wide = run(WORDS, 220), exact = run(WORDS, 182 + 24);
+  ok("a box too narrow for the words reads «Filter» (a 375px phone: 37 to 83px)", phone.attrs.placeholder === "Filter");
+  ok("a box wide enough keeps the archive's words (220px; 182 + the padding exactly fits)", wide.attrs.placeholder === WORDS && exact.attrs.placeholder === WORDS);
+  phone.resize(300); wide.resize(60);
+  ok("turning to a wider screen brings the words back, and a narrower one takes them away", phone.attrs.placeholder === WORDS && wide.attrs.placeholder === "Filter");
+  wide.resize(0);
+  ok("a hidden box (width 0) is left as it was, not measured", wide.attrs.placeholder === "Filter" && run(WORDS, 0).attrs.placeholder === WORDS);
+  ok("«Filter by a word» (an archive with no example words) is held to the same rule", run("Filter by a word", 60).attrs.placeholder === "Filter" && run("Filter by a word", 200).attrs.placeholder === "Filter by a word");
+  ok("a box with no placeholder is left alone", run("", 50).attrs.placeholder === "");
+  ok("with no canvas nothing is changed and nothing throws", (() => { try { const attrs = { placeholder: WORDS }; new Function("q", "document", "window", "getComputedStyle", snip)({ clientWidth: 50, getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } }, { createElement: () => ({}) }, { addEventListener() {} }, () => ({})); return attrs.placeholder === WORDS; } catch (e) { return false; } })());
+}
+
 /* every class the new markup writes begins wn- */
 const classes = [...(wn + day).matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean);
 ok("every class in What's new begins wn- (or is one of the page's own: on, research, corrected, o-*, found, nil, partial, blocked, in-atlas ...)", classes.filter((c) => !/^(wn-|on$|research$|corrected$|o-|found$|nil$|partial$|blocked$|in-atlas$|going-live$|not-sent$|nothing-to-send$)/.test(c)).length === 0);

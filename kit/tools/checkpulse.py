@@ -112,6 +112,15 @@ def check(dist, base=""):
             bad.append("popup: %s has %d search boxes, not 1" % (name, t.count('id="sdlg"')))
         if 'class="findbtn"' in t:
             bad.append("popup: %s still carries the old Search pill (findbtn)" % name)
+    # THE RIBBON'S DAYS (28 December 2026): the header's panel links to the newest days (#d<day> on /whats-new/). They must be drawn in the page itself, not left in an older-days
+    # file: planDays (kit/lib/wn.js) keeps them inline however quiet the log; an archive that plans the days itself (its own `plan`) must too.
+    home = os.path.join(dist, "index.html")
+    if os.path.exists(home):
+        own = set(re.findall(r'\sid="([^"]+)"', html))
+        for m in re.finditer(r'<ul class="pl">(.*?)</ul>', read(home), re.S):
+            for h in re.findall(r'href="[^"#]*/whats-new/#(d[^"]+)"', m.group(1)):
+                if h not in own:
+                    bad.append("ribbon: the header links to #%s on /whats-new/, which the page itself does not draw (is it in an older-days file? the ribbon's days must be inline: kit/lib/wn.js planDays)" % h)
     mf = re.search(r'<a class="wn-feed" href="([^"]+)"', html)
     if mf:
         fp = os.path.join(dist, mf.group(1).replace(base, "", 1).strip("/")) if base else os.path.join(dist, mf.group(1).strip("/"))
@@ -182,6 +191,20 @@ def selftest():
         "feed-relative-link": (v3(feed=ATOM.replace("https://x.test/a", "/a")), True),
         "feed-too-long": (v3(feed=ATOM.replace("<entry>", "<entry>" * 1).replace("</feed>", "<entry><link href=\"https://x.test/b\"/></entry>" * 50 + "</feed>")), True),
     }
+    # the ribbon's #d<day> links: drawn in the page (passes), in no file at all or only in an older-days file (refused)
+    def ribbon(day):
+        d = v3(feed=ATOM)
+        open(os.path.join(d, "index.html"), "w").write(good_home.replace('<div id="sdlg">', '<ul class="pl"><li><a href="/whats-new/#d%s">x</a></li></ul><div id="sdlg">' % day, 1))
+        wp = os.path.join(d, "whats-new", "index.html")
+        txt = open(wp).read().replace('<li class="wn-day">', '<li class="wn-day" id="d2026-11-20">', 1)
+        open(wp, "w").write(txt)
+        json.dump({"v": 1, "w": 1, "key": "2026-10-01", "rows": 1, "html": '<li class="wn-day" id="d2026-10-01"><div class="wn-row"></div></li>'}, open(os.path.join(d, "whats-new-older", "2026-10-01.json"), "w"))
+        return d
+    v3plants.update({
+        "ribbon-day-in-page": (ribbon("2026-11-20"), False),
+        "ribbon-day-only-in-a-file": (ribbon("2026-10-01"), True),
+        "ribbon-day-nowhere": (ribbon("2026-09-09"), True),
+    })
     for name, (d, should_fail) in v3plants.items():
         r = check(d)
         failed = bool(r[1])

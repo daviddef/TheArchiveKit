@@ -29,8 +29,25 @@ export const DEFAULTS = {
   chunkDays: 45,      //   ... or this many days, whichever comes first
   peopleCap: 60,      // the people strip names at most this many, the rest are a count
   feedLimit: 50,
+  ribbonCards: 4,     // the header ribbon's panel links to this many of the newest cards (components/PulseRibbon.astro reads the same number)
 };
+/* THE RIBBON'S CARDS. components/PulseRibbon.astro lists the `RIBBON_CARDS` newest cards of pulse.cards, and a research card links to /whats-new/#d<day>. The page
+   must hold those days itself, however quiet the log has been (see ribbonDays and planDays): the same number is read in both places. */
+export const RIBBON_CARDS = DEFAULTS.ribbonCards;
 const rowsIn = (d) => d.research.length + d.corrections.length;
+
+/* how many of the newest days (pulse.days, newest first) hold the research cards among the `n` newest cards of pulse.cards, which is the day each of them links to
+   with #d<key>. The cards go day by day, a day's corrections first and then its one research card (lib/pulse.js), so the count is read off the days the same way.
+   A correction's card links to its own page, not to a day, and needs no day in the page. */
+export function ribbonDays(days, n = RIBBON_CARDS) {
+  let cards = 0, last = 0;
+  for (let i = 0; i < days.length && cards < n; i++) {
+    const d = days[i];
+    if (d.research.length && cards + d.corrections.length < n) last = i + 1;
+    cards += d.corrections.length + (d.research.length ? 1 : 0);
+  }
+  return last;
+}
 
 /* ---------------------------------------------------------------- 1. LOAD LESS UP FRONT */
 
@@ -39,6 +56,8 @@ const rowsIn = (d) => d.research.length + d.corrections.length;
  *   inline   the days drawn in the page: the last `windowDays` counted back from the build day `today`; if there are none (a quiet archive),
  *            the `windowDays` ending at the newest day with an entry (`stale: {from, to}` says so, so the page can say which period it opened on);
  *            then cut to `maxRows` rows (whole days, newest first, at least one day)
+ *            AND never fewer days than the header ribbon links to (`ribbonDays`, `ribbonCards` = 4 newest cards): a log quiet for months still draws the four days its
+ *            ribbon points at, even when they lie beyond the window or beyond `maxRows`
  *   older    the rest, newest first (empty = nothing to load: the page is drawn whole, as it always was)
  * An archive whose older part is small (`minOlder` rows) is drawn whole: the page then needs no file at all.
  */
@@ -59,11 +78,17 @@ export function planDays(days, o = {}) {
   if (cut < 0) cut = days.length;
   let rows = 0, n = 0;
   for (; n < cut; n++) { const r = rowsIn(days[n]); if (n > 0 && rows + r > K.maxRows) break; rows += r; }
+  /* the days the ribbon links to are inline whatever the window says (the ribbon's #d<day> must be an id on /whats-new/ itself) */
+  n = Math.max(n, Math.min(days.length, ribbonDays(days, K.ribbonCards)));
   const trimmed = n < cut;
   const older = days.slice(n);
   if (older.reduce((s, d) => s + rowsIn(d), 0) < K.minOlder) return { ...none, stale: null };
   return { inline: days.slice(0, n), older, stale, trimmed };
 }
+
+/* the id of every day that is in a file and not in the page (`planDays(...).older`): "d2026-10-01". A link to `/whats-new/#<one of these>` is not broken (the page loads the file
+   and scrolls to the day); a tool that reads the built page's HTML will not find the id there. In a build that has the files, kit/tools/wnolder.py reads the same ids off them. */
+export const olderDayIds = (plan) => (plan && plan.older ? plan.older.map((d) => "d" + d.key) : []);
 
 /* the older days cut into files: about `chunkRows` rows or `chunkDays` days each, a day never split; a file is named by its NEWEST day's key
    (the file for the days from 2026-11-03 back is `2026-11-03.json`), so the name does not change when an older day is added */
