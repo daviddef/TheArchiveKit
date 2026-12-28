@@ -97,6 +97,17 @@ var wnReceipts = (function () {
     if (t) t.textContent = makes ? " · " + n["in-atlas"] + " of " + makes + " in the Atlas" : "";
   }
 
+  /* the deployed receipts, once read: days the page draws LATER (the older days, fetched on request) are painted from the same copy, no second request */
+  var cache = null;
+  function paintIn(root) {
+    var boxes = root.querySelectorAll(".wn-ax[data-key]");
+    for (var i = 0; i < boxes.length; i++) {
+      var s = stateOf(boxes[i].getAttribute("data-key"), cache);
+      if (s) paint(boxes[i], s);
+    }
+    var days = root.querySelectorAll(".wn-day");
+    for (var j = 0; j < days.length; j++) tally(days[j]);
+  }
   function run() {
     try {
       var bar = document.getElementById("wn-asof");
@@ -106,13 +117,8 @@ var wnReceipts = (function () {
       getJSON(live, 8000).then(function (got) {
         try {
           if (!got) return;
-          var boxes = document.querySelectorAll(".wn-ax[data-key]");
-          for (var i = 0; i < boxes.length; i++) {
-            var s = stateOf(boxes[i].getAttribute("data-key"), got);
-            if (s) paint(boxes[i], s);
-          }
-          var days = document.querySelectorAll(".wn-day");
-          for (var j = 0; j < days.length; j++) tally(days[j]);
+          cache = got;
+          paintIn(document);
           var txt = bar.querySelector(".wn-asof-t");
           var asof = bar.getAttribute("data-asof");
           if (txt) txt.textContent = "Record Atlas status: what is live in the Atlas, checked just now" + (asof ? "; rows not yet live are as of " + asof + ", when this page was built." : ".");
@@ -122,6 +128,10 @@ var wnReceipts = (function () {
       });
     } catch (e) { /* the build-time states stay */ }
   }
-  return { stateOf: stateOf, atlasHref: atlasHref, run: run };
+  return { stateOf: stateOf, atlasHref: atlasHref, run: run, paintLate: function (root) { if (cache) paintIn(root); } };
 })();
-if (typeof document !== "undefined") wnReceipts.run();
+if (typeof document !== "undefined") {
+  wnReceipts.run();
+  /* the page's script (wn.client.js) says when it has added days: paint them from the receipts already read (it never makes a second request) */
+  if (typeof document.addEventListener === "function") document.addEventListener("wn:days", function (e) { try { wnReceipts.paintLate(e.detail && e.detail.root || document); } catch (x) { /* build-time states stay */ } });
+}

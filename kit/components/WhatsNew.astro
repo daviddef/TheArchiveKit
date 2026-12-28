@@ -12,21 +12,39 @@
    RECEIPTS (12 November 2026; kit/docs/whats-new-receipts.md): with `atlasId` (the archive's id in the Atlas's research-receipts) each search row gets a
    second line, the Atlas state and the pages the finding went into, the day tallies say «N of M in the Atlas», and a small script asks the Atlas's deployed
    receipts again when the page is opened (it upgrades a row to "In the Atlas"; it never reaches github.com). Without it the page is drawn exactly as before.
+   VERSION 3 (28 December 2026; kit/docs/whats-new.md, "Version 3"): nine additions. Six need nothing from the archive and are on (a people strip, a research calendar, an
+   «in this period» pages line, Source / Place / Tag filters behind one «Filters» button, «new since your last visit» kept in the reader's own browser, a was/now chip on a
+   correction that carries one); three need one small file or one line each and are OFF until the archive adds them: `older` (the older days in files, with the route
+   lib/wn-routes.js olderDaysRoute), `feed` (an Atom feed, with atomRoute) and the thumbnails (buildPulse({ snapshots })). An archive that adds none of the three draws the rows,
+   the filters and the receipts hooks exactly as before.
    props: pulse (buildPulse), logHref ("/searched/"), correctionsHref ("/corrections/"), askHref (a page for "know something we do not?", or none),
-          tries (the example words of the filter box), atlasId (REQUIRED to wire it, one of blazevic booyzen darcy defranceschi falco lerena luwinski mazza; none = not wired, drawn as before), liveUrl (the deployed receipts' address; only a demo overrides it. There is no second address: the page carries no github.com address, 23 November 2026) */
+          tries (the example words of the filter box), atlasId (REQUIRED to wire it, one of blazevic booyzen darcy defranceschi falco lerena luwinski mazza; none = not wired, drawn as before), liveUrl (the deployed receipts' address; only a demo overrides it. There is no second address: the page carries no github.com address, 23 November 2026),
+          older (true, a folder like "/whats-new-older/", or { base, plan }: draw only the newest period and fetch the rest), feed (the Atom feed's address, e.g. "/whats-new.atom"),
+          snapHref ("/snapshots/", where a thumbnail goes), tagLabel ("Tag": what the archive's tags are, e.g. "Family line"), skipTags (tags that are not worth a filter),
+          people, calendar, facets, newSince (each true; false turns that one off) */
 import { u } from "../lib/url.js";
 import { CARD, KIND, fmtDay, nf, tiles } from "../lib/pulse.js";
 import { ARCHIVE_IDS, LIVE_URL } from "../lib/receipts.js";
 import receiptsClient from "../lib/receipts.client.js?raw";
+import wnClient from "../lib/wn.client.js?raw";
+import { planDays, chunkDays, dayTable, calendarOf, calBlocks, calLabel, peopleOf, pagesRead, pagesLine, facetsOf, dayNum, DEFAULTS } from "../lib/wn.js";
 import WhatsNewDay from "./WhatsNewDay.astro";
-const { pulse, logHref = "/searched/", correctionsHref = "/corrections/", askHref = "", tries = "", atlasId = "", liveUrl = "" } = Astro.props;
+const { pulse, logHref = "/searched/", correctionsHref = "/corrections/", askHref = "", tries = "", atlasId = "", liveUrl = "",
+  older: olderProp = false, feed = "", snapHref = "/snapshots/", tagLabel = "Tag", skipTags = [], people: peopleOn = true, calendar: calendarOn = true, facets: facetsOn = true, newSince: newSinceOn = true } = Astro.props;
 const wired = !!atlasId || !!pulse.atlas;
 /* atlasId is REQUIRED once the page is wired (receipts in the pulse, or any atlasId) and must be one of the Atlas's ids: a typo here would silently read no receipts */
 if (wired && !ARCHIVE_IDS.includes(atlasId)) throw new Error(`WhatsNew: atlasId must be one of ${ARCHIVE_IDS.join(", ")} (got "${atlasId}"). Defranceski is "defranceschi".`);
 const asOf = pulse.atlas && pulse.atlas.asOf ? fmtDay(pulse.atlas.asOf) : "";
 const SHOWN = 25;
 const days = pulse.days;
-const recent = days.slice(0, SHOWN), earlier = days.slice(SHOWN);
+/* LOAD LESS UP FRONT (optional): with `older` the page draws the newest period (30 days, at most about 600 rows) and the rest waits in files; an archive with a small
+   older part is drawn whole, as before. Without `older`: the newest 25 days open and the rest under «Earlier», exactly as it always was. */
+const olderCfg = olderProp && typeof olderProp === "object" ? olderProp : {};     /* { base, plan: { windowDays, maxRows, minOlder, chunkRows, chunkDays } }: the route must be given the same `plan` */
+const olderBase = typeof olderProp === "string" && olderProp.startsWith("/") ? olderProp : olderCfg.base || "/whats-new-older/";
+const plan = olderProp ? planDays(days, { ...(olderCfg.plan || {}), today: pulse.today }) : { inline: days, older: [], stale: null };
+const waiting = plan.older.length > 0;
+const chunks = waiting ? chunkDays(plan.older, olderCfg.plan || {}) : [];
+const recent = waiting ? plan.inline : days.slice(0, SHOWN), earlier = waiting ? [] : days.slice(SHOWN);
 const c = pulse.counts;
 const nRes = days.reduce((n, d) => n + d.research.length, 0);
 const nCor = days.reduce((n, d) => n + d.corrections.length, 0);
@@ -41,6 +59,28 @@ const OUTCOME_CHIPS = [
   ["blocked", KIND.blocked.glyph, "blocked", KIND.blocked.note],
 ];
 const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest || new Date().toISOString().slice(0, 10), exact: false };
+
+/* the figures of EVERY day, for the period buttons, the chips and the pages line (the days not in the page are in files, but they still count), and the people, the calendar, the facets */
+const tbl = dayTable(days);
+const bt = dayNum(pulse.today);
+const anyIn = (n) => days.some((d) => dayNum(d.iso) > bt - n);
+const dper = anyIn(7) ? 7 : anyIn(30) ? 30 : 0;                        /* the period the page opens on at build time (the script chooses again from the reader's date) */
+const inPer = (e) => !dper || dayNum(e.iso) > bt - dper;
+const pplAll = peopleOf(pulse.entries, pulse.guard), pplNow = peopleOf(pulse.entries.filter(inPer), pulse.guard);
+const pplJson = pplAll.slice(0, DEFAULTS.peopleCap).map(([h, n]) => [u(h), n]);
+const PEOPLE_PREVIEW = 6;
+const cal = calendarOn ? calendarOf(days) : null;
+const blocks = cal ? calBlocks(cal) : [];
+const fct = facetsOn ? facetsOf(pulse.entries, { tagLabel, skipTags }) : [];
+const pgNow = pagesRead(pulse.entries.filter(inPer)), pgAll = pagesRead(pulse.entries);
+const fnv = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
+const wnData = {
+  v: fnv(JSON.stringify(tbl.t) + pulse.today), w: wired ? 1 : 0,
+  t: tbl.t, W: tbl.W, c: chunks.map((c) => [c.key, c.newest, c.oldest, c.rows]), b: u(olderBase), o: recent.length ? dayNum(recent[recent.length - 1].iso) : 0,
+  p: pplJson, pn: pplAll.length, n: newSinceOn ? 1 : 0,
+};
+const staleNote = waiting && plan.stale ? plan.stale : null;
+const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 ---
   <div class="wn-tally" role="group" aria-label="Summary and filters">
     <div class="wn-scroll">
@@ -59,41 +99,96 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
       </span>
     </div>
     <label class="wn-find"><span class="wn-sr">Filter the list by a word</span><input type="search" id="wn-q" placeholder={tries ? "Filter: " + tries : "Filter by a word"} autocomplete="off" /></label>
+    {fct.length > 0 && <button type="button" class="wn-fxb" id="wn-fxb" aria-expanded="false" aria-controls="wn-fx" title="Filter by source, place or tag"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false"><path d="M2 3h12l-4.6 5.6V13l-2.8-1.6V8.6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="wn-fxt">Filters</span><span class="wn-fxn"></span></button>}
   </div>
+  {fct.length > 0 && (
+    <div class="wn-fx" id="wn-fx" role="group" aria-label="More filters" hidden>
+      {fct.map((f) => (
+        <label class="wn-fxl"><span>{f.label}</span>
+          <select data-f={f.id}>
+            <option value="">Any {f.label.toLowerCase()}</option>
+            {f.options.map(([v, n]) => <option value={v}>{v} ({nf(n)})</option>)}
+          </select>
+        </label>
+      ))}
+      <button type="button" class="wn-fxc" id="wn-fxc">Clear</button>
+      {fct.some((f) => f.more > 0) && <p class="wn-fxm">The {fct.filter((f) => f.more > 0).map((f) => f.label.toLowerCase()).join(" and ")} lists show the most common; the word box finds the rest.</p>}
+    </div>
+  )}
 
   <div class="wn-meta">
     <span class="wn-n"><b id="wn-total">{nf(pulse.entries.length)}</b> <span id="wn-span">entries in all</span></span>
     <p class="wn-count" id="wn-count" aria-live="polite"></p>
   </div>
+  {newSinceOn && <p class="wn-newline" id="wn-newline" hidden><span class="wn-nt"></span> <button type="button" class="wn-nj wn-link">Jump to the first</button> <button type="button" class="wn-nm wn-link">Mark all as seen</button></p>}
+  <p class="wn-stale" id="wn-stale" hidden={!staleNote}>{staleNote ? `Nothing was recorded in the last ${DEFAULTS.windowDays} days. This is the most recent work, up to ${fmtLong(staleNote.to)}.` : ""}</p>
 
   <section class="wn-sum" id="numbers" aria-label="The archive in numbers">
     <h2 class="wn-sh">The archive in numbers</h2>
     <p class="wn-figs">
       {tiles(pulse).map(([n, l, t]) => <span title={t}><b>{n}</b> {l}</span>)}
     </p>
+    {(pgNow.books > 0 || pgNow.images > 0 || pgAll.books > 0 || pgAll.images > 0) && (
+      <p class="wn-pgs" title="Books walked are counted once however many sittings they took; images read are the pages of each book's rows, counted once even where two rows overlap. Only a pages field that is page numbers counts.">
+        <span id="wn-pgp" hidden={!pagesLine(pgNow)}>{pagesLine(pgNow) ? (dper ? "In this period: " : "In the whole log: ") + pagesLine(pgNow) : ""}</span>
+        {pagesLine(pgAll) && <span class="wn-pga" id="wn-pga" hidden={!dper}> · Whole log: {pagesLine(pgAll)}</span>}
+      </p>
+    )}
   </section>
+  {peopleOn && (
+    <details class="wn-ppl" id="wn-ppl" hidden={!pplNow.length}>
+      {pplNow.length > 0 && <>
+        <summary><span class="wn-pl">{dper ? "People this period" : "People in the log"}</span><b>{nf(pplNow.length)}</b><span class="wn-pv">{pplNow.slice(0, PEOPLE_PREVIEW).map(([h, n]) => n).join(", ")}</span></summary>
+        <div class="wn-pp">{pplNow.slice(0, DEFAULTS.peopleCap).map(([h, n]) => <a class="wn-pg" href={u(h)} title={n}>{n}</a>)}{pplNow.length > DEFAULTS.peopleCap && <span class="wn-pm">and {nf(pplNow.length - DEFAULTS.peopleCap)} more</span>}</div></>}
+    </details>
+  )}
+  {cal && cal.active > 0 && (
+    <details class="wn-calbox" id="wn-cal">
+      <summary>Research calendar <span class="wn-cs">{nf(cal.active)} {cal.active === 1 ? "day" : "days"} with work, {fmtLong(cal.firstActive).replace(/^\d+ /, "")}{cal.firstActive.slice(0, 7) === cal.lastActive.slice(0, 7) ? "" : " to " + fmtLong(cal.lastActive).replace(/^\d+ /, "")}</span></summary>
+      <div class="wn-cbs">
+        {blocks.map((b) => (
+          <div class="wn-cblk">
+            <div class="wn-cm" style={`--wn-cw:${b.weeks.length}`} aria-hidden="true">{b.months.map(([j, m]) => <span style={`grid-column:${j + 1}`}>{m}</span>)}</div>
+            <div class="wn-cd" aria-hidden="true"><span>M</span><span>W</span><span>F</span></div>
+            <div class="wn-cg" style={`--wn-cw:${b.weeks.length}`}>
+              {b.weeks.map((w) => w.map((c) => (c.searches + c.corrections > 0 && c.key
+                ? <a class={`wn-c wn-l${c.level}`} href={"#d" + c.key} aria-label={calLabel(c)} title={calLabel(c)}></a>
+                : <span class={`wn-c wn-l0${c.future ? " wn-fut" : ""}`} aria-hidden="true"></span>)))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p class="wn-cl">A square is a day: the darker, the more was searched. Pick one to go to that day.</p>
+    </details>
+  )}
   {wired && (
     <p class="wn-asof" id="wn-asof" hidden={!pulse.atlas} data-archive={atlasId || undefined} data-live={atlasId ? liveUrl || LIVE_URL(atlasId) : undefined} data-asof={pulse.atlas ? asOf : undefined}>
       <span class="wn-asof-t">{pulse.atlas ? `Record Atlas status as of ${asOf}, when this page was built.` : ""}</span>
     </p>
   )}
 
+  <script is:inline type="application/json" id="wn-data" set:html={JSON.stringify(wnData).replace(/</g, "\\u003c")} />
   <ol class="wn-line" id="wn-list">
-    {recent.map((d) => <WhatsNewDay d={d} logHref={logHref} wired={wired} />)}
+    {recent.map((d) => <WhatsNewDay d={d} logHref={logHref} wired={wired} snapHref={snapHref} />)}
   </ol>
+  {waiting && (
+    <p class="wn-moreb" id="wn-moreb">
+      <span class="wn-mt">{nf(plan.older.length)} earlier {plan.older.length === 1 ? "day" : "days"} not shown, back to {fmtDay(oldest.iso, oldest.exact)}. </span><button type="button" class="wn-more2">Show earlier days</button>
+    </p>
+  )}
 
   {earlier.length > 0 && (
     <details class="wn-older" id="wn-older2">
       <summary>Earlier: {earlier.length} more days, back to {fmtDay(oldest.iso, oldest.exact)}</summary>
       <ol class="wn-line" id="wn-list2">
-        {earlier.map((d) => <WhatsNewDay d={d} logHref={logHref} wired={wired} />)}
+        {earlier.map((d) => <WhatsNewDay d={d} logHref={logHref} wired={wired} snapHref={snapHref} />)}
       </ol>
     </details>
   )}
 
   <aside class="wn-foot">
     {askHref && <p class="wn-warm">Know something this archive does not? A record, a photograph, a spelling, a correction. <a href={u(askHref)}>The open questions</a> are where to start.</p>}
-    <p class="wn-cap">{nf(pulse.entries.length)} of {nf(c.logged + c.corrections)} log rows carry a date this page can read; the rest are in <a href={u(logHref)}>the search log</a> and <a href={u(correctionsHref)}>the corrections</a>.</p>
+    <p class="wn-cap">{nf(pulse.entries.length)} of {nf(c.logged + c.corrections)} log rows carry a date this page can read; the rest are in <a href={u(logHref)}>the search log</a> and <a href={u(correctionsHref)}>the corrections</a>.{feed && <> <a class="wn-feed" href={u(feed)} rel="alternate" type="application/atom+xml" data-wn-feed="What's new">Feed</a></>}</p>
   </aside>
 
 
@@ -147,13 +242,15 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
   .wn-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:0 0 8px;font-family:var(--sans);font-size:13px;color:var(--ink-2)}
   .wn-meta b{color:var(--ink)}
   .wn-count{margin:0;font-family:var(--sans);font-size:12.5px;color:var(--ink-3);min-height:0}
-  .wn-sum{display:flex;align-items:baseline;gap:4px 16px;margin:0 0 14px;padding:7px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--panel,transparent)}
+  .wn-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:0 0 14px;padding:7px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--panel,transparent)}
   .wn-sum .wn-sh{flex:none;margin:0;font-family:var(--mono);font-size:10.5px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
   /* the figures WRAP at every width (28 December 2026): at 768px six of them are about 600px of content in a 513px box, and a strip that scrolls sideways hid the last one */
   .wn-figs{margin:0;min-width:0;flex:1;display:flex;flex-wrap:wrap;gap:2px 18px;overflow:visible;font-family:var(--sans);font-size:13px;color:var(--ink-2)}
   .wn-figs span{flex:none;white-space:nowrap}
   .wn-figs b{font-family:var(--serif);font-size:16px;color:var(--ink);font-weight:700;margin-right:2px}
-  .wn-asof{margin:0 0 10px;font-family:var(--sans);font-size:12.5px;color:var(--ink-3)}
+  .wn-asof{margin:0 0 10px;font-family:var(--sans);font-size:12.5px;line-height:19px;color:var(--ink-3)}
+  /* the script rewrites this line («checked just now; rows not yet live are as of …»), which is longer: reserve its settled height (2 lines, 3 on a phone) so it does not push the days down */
+  .wn-asof[data-live]:not([hidden]){min-height:38px}
   .wn-asof[hidden]{display:none}
 
   /* the timeline: a day is a header across the page (date, count, hairline), its cards beneath at the full width */
@@ -263,6 +360,82 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
   .wn-warm{margin:0 0 6px;font-family:var(--serif);font-size:18px;line-height:1.45;color:var(--ink)}
   .wn-cap{margin:0;font-family:var(--sans);font-size:12.5px;color:var(--ink-3)}
   @media (prefers-reduced-motion:reduce){.wn-item{transition:none}.wn-item:hover{transform:none}}
+
+  /* ---- VERSION 3 (28 December 2026) ---- */
+  .wn-link{font:inherit;color:var(--accent);background:none;border:0;padding:0 2px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+  .wn-link:focus-visible,.wn-more2:focus-visible,.wn-fxb:focus-visible,.wn-fxc:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+  /* the Filters button: on the toolbar's first line beside the word box, so the toolbar keeps its height; the panel is in the page, not in the sticky bar */
+  .wn-fxb{order:2;position:relative;display:inline-flex;align-items:center;gap:5px;flex:none;font-family:var(--sans);font-size:13px;line-height:1;padding:7px 11px;border:1px solid var(--rule-strong);border-radius:999px;background:var(--panel,transparent);color:var(--ink-2);cursor:pointer;white-space:nowrap}
+  .wn-fxb:hover,.wn-fxb[aria-expanded="true"],.wn-fxb.on{border-color:var(--accent);color:var(--accent)}
+  .wn-fxb.on{background:var(--accent-wash)}
+  .wn-fx{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--panel,transparent);font-family:var(--sans);font-size:13px}
+  .wn-fx[hidden]{display:none}
+  .wn-fxl{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 150px;color:var(--ink-3);font-size:12px}
+  .wn-fxl select{width:100%;min-width:0;box-sizing:border-box;font-family:var(--sans);font-size:13px;padding:7px 8px;border:1px solid var(--rule-strong);border-radius:8px;background:var(--panel);color:var(--ink)}
+  .wn-fxc{font-family:var(--sans);font-size:13px;padding:7px 12px;border:1px solid var(--rule-strong);border-radius:999px;background:transparent;color:var(--ink-2);cursor:pointer}
+  .wn-fxm{flex:1 0 100%;margin:0;font-size:12px;color:var(--ink-3)}
+  /* new since your last visit, and the period that has nothing */
+  /* «N new since …» floats at the bottom of the screen instead of sitting in the flow: it appears after the script has read localStorage, and an in-flow line pushed everything
+     already on screen down by its own height (a layout shift on every return visit) */
+  .wn-newline{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:9px 14px;border:1px solid var(--accent);border-radius:12px;background:var(--accent-wash);box-shadow:0 4px 18px rgba(0,0,0,.18);font-family:var(--sans);font-size:13px;color:var(--ink)}
+  .wn-newline[hidden],.wn-stale[hidden],.wn-ppl[hidden],.wn-moreb[hidden],#wn-pgp[hidden]{display:none}
+  .wn-nt{font-weight:600}
+  .wn-nw{display:inline-block;margin-right:7px;padding:1px 6px;border-radius:4px;background:var(--accent);color:var(--ground,#fff);font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;line-height:1.5;vertical-align:1px}
+  .wn-dh .wn-nw{margin:0;order:2;align-self:center}
+  .wn-dh{flex-wrap:wrap}   /* the «11 new» count beside a long date and its counts wraps instead of widening the phone page (nothing changes where the header already fits) */
+  .wn-stale{margin:0 0 8px;padding:6px 12px;border-left:3px solid var(--ochre,#b98a3e);font-family:var(--sans);font-size:13px;color:var(--ink-2)}
+  /* the pages read, the people, the calendar */
+  .wn-pgs{flex:0 0 100%;margin:3px 0 0;font-family:var(--sans);font-size:12.5px;line-height:18px;height:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink-2)}   /* one line, ellipsis: its height does not depend on the font */
+  .wn-pga{color:var(--ink-3)}.wn-pga[hidden]{display:none}
+  /* the people strip: ONE fixed-height line (the names run on under an ellipsis), the full list opens below it. Its height never depends on how the web font wraps the names, so
+     the font swapping in cannot push the calendar and the days down (a wrapping strip grew a line at 375px and moved the whole page 24px). */
+  .wn-ppl{margin:0 0 10px;font-family:var(--sans);font-size:13px;color:var(--ink-2)}
+  .wn-ppl>summary{display:flex;align-items:baseline;gap:6px;height:26px;line-height:26px;overflow:hidden;white-space:nowrap;cursor:pointer;list-style:none}
+  .wn-ppl>summary::-webkit-details-marker{display:none}
+  .wn-ppl>summary::before{content:"\25B8";flex:none;font-size:10px;color:var(--ink-3)}
+  .wn-ppl[open]>summary::before{content:"\25BE"}
+  .wn-ppl>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+  .wn-pl{flex:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+  .wn-ppl b{flex:none;font-family:var(--serif);font-size:15px;color:var(--ink);margin-right:2px}
+  .wn-pv{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .wn-pp{display:flex;flex-wrap:wrap;gap:4px 6px;padding:4px 0 2px}
+  .wn-pm{font-size:12.5px;color:var(--ink-3)}
+  .wn-calbox{margin:0 0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--panel,transparent);font-family:var(--sans)}
+  .wn-calbox>summary{cursor:pointer;padding:8px 12px;font-size:13.5px;font-weight:600;color:var(--ink);height:36px;line-height:20px;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}   /* one line (20px of text and its 8px above and below): a second line under the swapped font moved the page */
+  .wn-calbox>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+  .wn-cs{font-weight:400;font-size:12.5px;color:var(--ink-3);margin-left:6px}
+  .wn-cbs{display:flex;flex-wrap:wrap;gap:6px 18px;padding:2px 12px 6px}
+  .wn-cblk{display:grid;grid-template-columns:14px auto;grid-template-rows:14px auto;gap:0 2px;min-width:0}
+  .wn-cm{grid-column:2;display:grid;grid-template-columns:repeat(var(--wn-cw,13),24px);font-size:10.5px;color:var(--ink-3);line-height:14px}
+  .wn-cm span{white-space:nowrap}
+  .wn-cd{grid-column:1;grid-row:2;display:grid;grid-template-rows:repeat(7,24px);font-size:10px;color:var(--ink-3)}
+  .wn-cd span{display:flex;align-items:center}.wn-cd span:nth-child(1){grid-row:1}.wn-cd span:nth-child(2){grid-row:3}.wn-cd span:nth-child(3){grid-row:5}
+  .wn-cg{grid-column:2;grid-row:2;display:grid;grid-template-rows:repeat(7,24px);grid-auto-flow:column;grid-auto-columns:24px}
+  .wn-c{position:relative;display:block;box-sizing:border-box;width:24px;height:24px;text-decoration:none}
+  .wn-c::after{content:"";position:absolute;inset:3px;border-radius:4px;background:var(--rule);opacity:.55}
+  .wn-c.wn-fut::after{opacity:0}
+  .wn-c.wn-l1::after{background:var(--accent);opacity:.25}.wn-c.wn-l2::after{background:var(--accent);opacity:.45}.wn-c.wn-l3::after{background:var(--accent);opacity:.7}.wn-c.wn-l4::after{background:var(--accent);opacity:1}
+  a.wn-c:hover::after{outline:2px solid var(--ink-2);outline-offset:0}
+  a.wn-c:focus-visible{outline:2px solid var(--accent);outline-offset:-1px;border-radius:5px}
+  .wn-cl{margin:0;padding:0 12px 10px;font-size:12px;color:var(--ink-3)}
+  /* the button under the days that are still in files */
+  .wn-moreb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 12px;font-family:var(--sans);font-size:13px;color:var(--ink-2)}
+  .wn-more2{font-family:var(--sans);font-size:13.5px;font-weight:600;padding:9px 16px;min-height:40px;border:1px solid var(--accent);border-radius:999px;background:var(--accent-wash);color:var(--accent);cursor:pointer}
+  .wn-moreb[aria-busy="true"] .wn-more2{opacity:.6}
+  .wn-feed{white-space:nowrap}
+  /* a correction: «was» and «now» as two short chips, before the long sentence */
+  .wn-wh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0 0 3px}
+  .wn-wh .wn-chip2{margin-right:2px}
+  .wn-wc{display:inline-block;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 9px;border-radius:999px;border:1px solid var(--rule-strong);font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink)}
+  .wn-wc i{font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+  .wn-wc.wn-was{border-style:dashed;color:var(--ink-2);text-decoration:line-through;text-decoration-color:var(--ink-3)}
+  .wn-wc.wn-was i{text-decoration:none;display:inline-block}
+  .wn-wc.wn-now{border-color:var(--wn-ok-line)}
+  /* a thumbnail beside a row: a fixed box, so nothing moves when the picture arrives */
+  .wn-th{float:right;display:block;box-sizing:border-box;width:64px;height:48px;margin:0 0 4px 10px;overflow:hidden;border-radius:6px;border:1px solid var(--rule);background:var(--rule)}
+  .wn-th img{display:block;width:100%;height:100%;object-fit:cover}
+  .wn-th:hover,.wn-th:focus-visible{border-color:var(--accent);outline:none}
+  .wn-rt::after{content:"";display:block;clear:both}
   /* under 900px the result and the Atlas state drop beneath the text (a tablet's card is too narrow for a second column) */
   @media (max-width:900px){
     .wn-row{grid-template-columns:minmax(0,1fr)}
@@ -272,6 +445,9 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
      sideways with a fade on its right edge so the next chip peeks out. The page itself never scrolls sideways. «Last» is dropped from the period
      buttons (kept for a screen reader). */
   @media (max-width:720px){
+    .wn-fxb{padding:5px 9px}.wn-fxb .wn-fxt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.wn-fxb .wn-fxn{font-size:12px}
+    .wn-th{width:56px;height:42px}
+    .wn-more2{width:100%}
     .pagehead:has(~ .wn-tally){padding:12px 0 8px;margin-bottom:6px}
     .pagehead:has(~ .wn-tally) h1{font-size:26px;margin-top:4px}
     .pagehead:not(#wn-own):has(~ .wn-tally) .dek.dek{font-size:13.5px;line-height:1.45;margin-top:6px}
@@ -283,7 +459,10 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
     .wn-chips{padding:1px 34px 1px 1px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent)}
     .wn-chip{padding:4px 8px 4px 7px}
     .wn-sum{flex-direction:column;gap:3px;padding:6px 10px}
-    .wn-figs{width:100%;flex:none}
+    .wn-pgs{flex:none;width:100%;min-width:0}   /* (the panel aligns to the baseline, so the line would size to its text, and a nowrap line of 480px widened a 375px page) */
+    .wn-asof[data-live]:not([hidden]){min-height:57px}
+    .wn-figs{width:100%;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}   /* two fixed columns: how many rows the figures take no longer depends on the font they are set in (a swap changed it by a row, 24px) */
+    .wn-figs span{min-width:0;overflow:hidden;text-overflow:ellipsis}
     .wn-when{font-size:18px}
     .wn-item{padding:7px 11px 8px}
     .wn-row{padding:5px 0;gap:2px 10px}
@@ -293,106 +472,5 @@ const oldest = pulse.entries[pulse.entries.length - 1] || { iso: pulse.latest ||
     .wn-head{font-size:16px}
   }
 </style>
-<script is:inline>
-  (function(){
-    var type="all", outcome="", per=0, kept=0, searching=false;
-    var q=document.getElementById("wn-q"), out=document.getElementById("wn-count"), older=document.getElementById("wn-older2");
-    var items=[].slice.call(document.querySelectorAll(".wn-item")), days=[].slice.call(document.querySelectorAll(".wn-day")), chips=[].slice.call(document.querySelectorAll(".wn-chip"));
-    var box=document.getElementById("wn-periods"), pers=[].slice.call(box.querySelectorAll(".wn-per")), total=document.getElementById("wn-total"), span=document.getElementById("wn-span");
-    var olderOpen=false;
-    /* the toolbar sticks under the site header, so it needs the header's real height (0 where the header scrolls away), and a link to a day needs both to stop below them */
-    var hdr=document.querySelector("header.site")||document.querySelector("body>header"), tb=document.querySelector(".wn-tally"), rootEl=document.documentElement;
-    function geo(){
-      var cs=hdr&&getComputedStyle(hdr), top=cs&&(cs.position==="sticky"||cs.position==="fixed")?Math.round(hdr.getBoundingClientRect().height):0;
-      rootEl.style.setProperty("--wn-top",top+"px");
-      if(tb){ var h=Math.round(tb.getBoundingClientRect().height)+"px"; rootEl.style.setProperty("--wn-bar",h); rootEl.style.setProperty("--wn-tally-h",h); }
-    }
-    window.addEventListener("resize",geo);
-    if(typeof ResizeObserver==="function"){ var ro=new ResizeObserver(geo); if(hdr)ro.observe(hdr); if(tb)ro.observe(tb); }
-    /* a day is counted from the reader's own date: «the last 7 days» is today and the six before it, however long ago the page was built */
-    var now=new Date(), today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5;
-    function dayOf(el){ return Date.parse(el.closest(".wn-day").getAttribute("data-date")+"T00:00:00Z")/864e5; }
-    function within(el,n){ return !n||dayOf(el)>today-n; }
-    var when=items.map(dayOf);
-    function some(n){ return when.some(function(d){ return d>today-n; }); }
-    function nf(n){ return n.toLocaleString("en-GB"); }
-    /* the figures of the chosen period: a search is a row, a correction is a card */
-    function count(){
-      var c={research:0,corrected:0,found:0,nil:0,partial:0,blocked:0};
-      items.forEach(function(li){
-        if(!within(li,per))return;
-        if(li.getAttribute("data-type")==="corrected"){ c.corrected++; return; }
-        [].slice.call(li.querySelectorAll(".wn-row")).forEach(function(r){ c.research++; var o=r.getAttribute("data-o"); if(o in c)c[o]++; });
-      });
-      var all=c.research+c.corrected;
-      total.textContent=nf(all);
-      span.textContent=(all===1?"entry":"entries")+(per?" in the last "+per+" days":" in all");
-      chips.forEach(function(b){
-        var k=b.getAttribute("data-k"); if(k==="all")return;
-        var n=c[k.replace("o:","")]||0, t=b.lastChild;
-        t.textContent=t.textContent.replace(/[\d,]+/,nf(n));
-        b.hidden=!n;
-        if(!n&&b.classList.contains("on")){ type="all"; outcome=""; chips.forEach(function(x){ x.classList.toggle("on",x.getAttribute("data-k")==="all"); }); }
-      });
-      pers.forEach(function(b){ b.setAttribute("aria-pressed",+b.getAttribute("data-days")===per?"true":"false"); });
-    }
-    var allRows=document.querySelectorAll(".wn-row").length;
-    function run(){
-      count();
-      var w=(q.value||"").trim().toLowerCase(), n=0, rowsOn=0, base=0, rowsBase=0;
-      items.forEach(function(li){
-        var inP=within(li,per); if(inP){ base++; rowsBase+=li.querySelectorAll(".wn-row").length; }
-        /* an outcome belongs to a row, so a card survives only while it still has one: a correction card has no rows and is hidden outright */
-        var ok=inP&&(type==="all"||li.getAttribute("data-type")===type)&&(!w||li.getAttribute("data-q").indexOf(w)>-1);
-        if(ok&&outcome&&li.getAttribute("data-type")!=="research")ok=false;
-        li.hidden=!ok;
-        if(ok){
-          var det=li.querySelector(".wn-rday");
-          if(det){
-            var rows=[].slice.call(det.querySelectorAll(".wn-row"));
-            rows.forEach(function(r){
-              var byWord=!w||r.getAttribute("data-q").indexOf(w)>-1;
-              var byOut=!outcome||r.getAttribute("data-o")===outcome;
-              r.hidden=!(byWord&&byOut); if(byWord&&byOut)rowsOn++;
-            });
-            if(outcome&&!rows.some(function(r){return !r.hidden})){li.hidden=true; return;}
-            if(w||outcome)[].slice.call(det.querySelectorAll("details")).concat([det]).forEach(function(x){x.open=true});
-            [].slice.call(det.querySelectorAll(".wn-grp")).forEach(function(g){g.hidden=!g.querySelector(".wn-row:not([hidden])")});
-          } else if(outcome){ li.hidden=true; return; }
-          n++;
-        }
-      });
-      days.forEach(function(d){d.hidden=!d.querySelector(".wn-item:not([hidden])")});
-      var on=type!=="all"||w||outcome;
-      if(older){
-        /* the older days: gone when the period holds none of them, open when it or a filter reaches into them */
-        older.hidden=!older.querySelector(".wn-day:not([hidden])");
-        if(on||per)older.open=true; else older.open=olderOpen;
-      }
-      /* with an outcome chosen the honest figure is entries, not cards: the cards are only what holds them */
-      out.textContent=!base?("Nothing recorded in the last "+per+" days. Choose a longer period."):on?(outcome?(rowsOn+" of "+(per?rowsBase:allRows)+" entries"):(n+" of "+base+" cards")):"";
-    }
-    chips.forEach(function(b){b.addEventListener("click",function(){
-      var k=b.getAttribute("data-k");
-      if(k.indexOf("o:")===0){outcome=k.slice(2); type="research";} else {outcome=""; type=k;}
-      chips.forEach(function(x){x.classList.toggle("on",x===b)}); run();
-    })});
-    pers.forEach(function(b){b.addEventListener("click",function(){ per=+b.getAttribute("data-days"); kept=per; run(); })});
-    if(q)q.addEventListener("input",function(){
-      var has=!!q.value.trim();
-      if(has&&!searching){ kept=per; per=0; } else if(!has&&searching){ per=kept; }
-      searching=has; run();
-    });
-    function openDay(){
-      if(!location.hash||location.hash.indexOf("#d")!==0)return;
-      var t=document.getElementById(location.hash.slice(1)); if(!t||!t.classList.contains("wn-day"))return;
-      var d=Date.parse(t.getAttribute("data-date")+"T00:00:00Z")/864e5;
-      if(per&&d<=today-per){ per=d>today-30?30:0; kept=per; run(); }
-      var det=t.querySelector(".wn-rday"); if(det)det.open=true; var o=t.closest("#wn-older2"); if(o){o.hidden=false; o.open=true;}
-      t.scrollIntoView();
-    }
-    per=some(7)?7:some(30)?30:0; kept=per; box.hidden=false; geo(); run(); openDay();
-    window.addEventListener("hashchange",openDay);
-  })();
-</script>
+<script is:inline set:html={wnClient} />
 {atlasId && <script is:inline set:html={receiptsClient} />}

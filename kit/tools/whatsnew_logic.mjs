@@ -12,7 +12,9 @@ const day = fs.readFileSync(path.join(kit, "components", "WhatsNewDay.astro"), "
 let n = 0, bad = 0;
 const ok = (label, v) => { n++; if (!v) { bad++; console.log(`  FAIL  ${label}`); } };
 const css = (wn.match(/<style is:global>([\s\S]*?)<\/style>/) || [, ""])[1].replace(/\/\*[\s\S]*?\*\//g, "");
-const js = (wn.match(/<script is:inline>([\s\S]*?)<\/script>/) || [, ""])[1];
+/* the page script moved to lib/wn.client.js on 28 December 2026 (inlined by the component with set:html), so node can run it */
+const js = fs.readFileSync(path.join(kit, "lib", "wn.client.js"), "utf8");
+ok("the component inlines the page script from lib/wn.client.js", /import wnClient from "\.\.\/lib\/wn\.client\.js\?raw"/.test(wn) && /<script is:inline set:html=\{wnClient\} \/>/.test(wn));
 /* the rules of one selector, in every place it appears (outside a media block and inside) */
 const rulesOf = (sel) => [...css.matchAll(new RegExp(`(?:^|[}{])\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`, "g"))].map((m) => m[1]);
 
@@ -24,7 +26,7 @@ ok("a figure never breaks inside itself", /\.wn-figs span\{[^}]*white-space:nowr
 /* 3. a link to #numbers (or to any id below the toolbar) stops below the header AND the toolbar */
 ok("anchored elements below the toolbar carry scroll-margin-top = header + toolbar + 8px", /\.wn-tally ~ \[id\],\.wn-tally ~ \* \[id\]\{scroll-margin-top:calc\(var\(--wn-top\) \+ var\(--wn-tally-h\) \+ 8px\)\}/.test(css));
 ok("--wn-tally-h has a 96px fallback until the script has measured the toolbar", /:root\{[^}]*--wn-tally-h:96px/.test(css));
-ok("the script measures .wn-tally into --wn-tally-h, on load and on resize", /querySelector\("\.wn-tally"\)/.test(js) && /setProperty\("--wn-tally-h"/.test(js) && /addEventListener\("resize",geo\)/.test(js) && /ResizeObserver/.test(js));
+ok("the script measures .wn-tally into --wn-tally-h, on load and on resize", /querySelector\("\.wn-tally"\)/.test(js) && /setProperty\("--wn-tally-h"/.test(js) && /addEventListener\("resize", ?geo\)/.test(js) && /ResizeObserver/.test(js));
 ok("the section the strip sits in is a link target (#numbers)", /<section class="wn-sum" id="numbers"/.test(wn));
 
 /* 4. the phone toolbar: period + word box on the first line, the chips on a second line that scrolls with a fade on its right edge */
@@ -40,6 +42,36 @@ ok("the receipts' hooks are unchanged: data-key, data-state and .wn-ax on every 
 ok("an About line names at most 8 people and folds the rest under «and N more»", /const ABOUT = 8;/.test(day) && /people\.list\.slice\(0, ABOUT\)/.test(day) && /\{" "\}<details class="wn-abm"><summary>and \{e\.people\.list\.length - ABOUT\} more<\/summary>/.test(day));
 ok("the folded names are links in the markup (none dropped)", /people\.list\.slice\(ABOUT\)\.map\(\(\[h, n\], i\) => <>\{i > 0 && ", "\}<a href=\{u\(h\)\}>\{n\}<\/a><\/>\)/.test(day));
 ok("the About fold's styles are wn- classes", /\.wn-abm\{/.test(css));
+
+/* VERSION 3 (28 December 2026). Every addition is either optional (an archive that does not add its file or prop gets the page it had) or additive (a new element,
+   never a changed row). The full proof is a real build of an archive before and after (kit/tools/wn_compat.mjs compares the two). */
+ok("the older days are drawn only when `older` is passed AND there is something waiting: otherwise the page is the 25 recent days and «Earlier», as before", /const plan = olderProp \? planDays\(/.test(wn) && /: \{ inline: days, older: \[\], stale: null \}/.test(wn) && /const recent = waiting \? plan\.inline : days\.slice\(0, SHOWN\), earlier = waiting \? \[\] : days\.slice\(SHOWN\)/.test(wn) && /\{waiting && \(\s*<p class="wn-moreb"/.test(wn));
+ok("the older-days button is not a link and is hidden until the script has something to load (a phone's thumb never loads it by itself)", /<button type="button" class="wn-more2">/.test(wn) && /\.wn-moreb\[hidden\]/.test(css) === true);
+ok("the Filters button sits ON the toolbar's first line (order:2, beside the word box) and its panel is OUTSIDE the sticky toolbar, so the toolbar keeps its height", /\.wn-fxb\{order:2;/.test(css) && (() => { const a = wn.indexOf('<div class="wn-tally"'), btn = wn.indexOf('id="wn-fxb"'), panel = wn.indexOf('id="wn-fx"'); return a > 0 && btn > a && panel > btn && /^[^]*?<\/button>\}\s*<\/div>\s*\{fct\.length > 0 && \(/.test(wn.slice(btn, panel)); })());
+ok("the Filters button is drawn only when the data has a facet", /\{fct\.length > 0 && <button type="button" class="wn-fxb"/.test(wn) && /\{fct\.length > 0 && \(\s*<div class="wn-fx"/.test(wn));
+ok("on a phone the Filters button is an icon (its word stays for a screen reader), so the first toolbar line does not wrap", /@media \(max-width:720px\)\{[\s\S]*\.wn-fxb \.wn-fxt\{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect\(0 0 0 0\)/.test(css));
+ok("the calendar's squares are 24px hit areas, drawn smaller inside; only a day with work is a link", /\.wn-c\{[^}]*width:24px;height:24px/.test(css) && /\.wn-c::after\{[^}]*inset:3px/.test(css) && /<a class=\{`wn-c wn-l\$\{c\.level\}`\} href=\{"#d" \+ c\.key\} aria-label=\{calLabel\(c\)\} title=\{calLabel\(c\)\}/.test(wn) && /aria-hidden="true"/.test(wn));
+ok("the people strip is a details with ONE fixed-height summary line (a wrapping strip grew a line under the swapped web font and pushed the page down 24px), its links in a panel", /<details class="wn-ppl" id="wn-ppl"/.test(wn) && /<summary><span class="wn-pl">/.test(wn) && /<div class="wn-pp">/.test(wn) && /\.wn-ppl>summary\{[^}]*height:26px[^}]*white-space:nowrap/.test(css) && /\.wn-pv\{[^}]*text-overflow:ellipsis/.test(css) && !/\.wn-ppl\{display:flex/.test(css));
+ok("the calendar's summary and the pages line are one fixed-height line each (ellipsis), so a font swap cannot add a line", /\.wn-calbox>summary\{[^}]*height:36px[^}]*box-sizing:border-box[^}]*white-space:nowrap/.test(css) && /\.wn-pgs\{[^}]*height:18px[^}]*white-space:nowrap/.test(css));
+ok("the Atlas «checked just now» line reserves its settled height (2 lines, 3 on a phone): the script makes it longer after load", /\.wn-asof\[data-live\]:not\(\[hidden\]\)\{min-height:38px\}/.test(css) && /@media \(max-width:720px\)\{[\s\S]*\.wn-asof\[data-live\]:not\(\[hidden\]\)\{min-height:57px\}/.test(css));
+ok("«N new since» floats over the page (position:fixed) instead of pushing the content on screen down when the script finds a return visit", /\.wn-newline\{position:fixed/.test(css));
+ok("the numbers panel wraps and the pages line takes its own row (it squeezed the figures into a column and overprinted the first at 768px and up); on a phone it is a plain row again", /\.wn-sum\{display:flex;flex-wrap:wrap/.test(css) && /\.wn-pgs\{flex:0 0 100%/.test(css) && /@media \(max-width:720px\)\{[\s\S]*\.wn-pgs\{flex:none;width:100%;min-width:0\}/.test(css));
+ok("a day header may wrap (the «11 new» count beside a long date no longer widens a 375px page)", /\.wn-dh\{[^}]*flex-wrap:wrap/.test(css));
+ok("a calendar block is at most 12 weeks, so its 24px squares and weekday labels fit a 375px phone", /export function calBlocks\(cal, per = 12\)/.test(fs.readFileSync(path.join(kit, "lib", "wn.js"), "utf8")));
+ok("the calendar is a <details> that wraps in blocks (a few lines on a phone) and scrolls nothing sideways", /<details class="wn-calbox" id="wn-cal">/.test(wn) && /\.wn-cbs\{display:flex;flex-wrap:wrap/.test(css));
+ok("a was/now chip is shorter than its box and never widens the page (max-width:100%, ellipsis)", /\.wn-wc\{[^}]*max-width:100%[^}]*text-overflow:ellipsis/.test(css) && /\.wn-wh\{display:flex;flex-wrap:wrap/.test(css));
+ok("a correction is drawn as before unless it carries a chip", /\{\(e\.wasChip \|\| e\.nowChip\) \? \(/.test(day) && /\) : <span class="wn-chip2 corrected">/.test(day));
+ok("a thumbnail is drawn only for a row with a snap, in a fixed 64x48 box with width and height, lazy, with alt text, linking to the snapshots page", /\{e\.snap && <a class="wn-th" href=\{u\(snapHref\) \+ "#" \+ e\.snap\.id\}/.test(day) && /width="64" height="48" loading="lazy" decoding="async"/.test(day) && /\.wn-th\{[^}]*width:64px;height:48px/.test(css) && /alt=\{"The page behind this reading: "/.test(day));
+ok("a thumbnail's address is the archive's own snapshot file (lib/snapshots.js imageHref), never an address typed here", /imageHref\(e\.snap\.file, u\)/.test(day) && !/familysearch|https?:\/\//.test(day.replace(/\/\*[\s\S]*?\*\//g, "")));
+ok("the row keeps its hooks and gains one additive attribute (data-t, only when it has tags)", /<div class="wn-row" data-q=\{qRow\(e\)\} data-o=\{e\.kind\} data-t=\{e\.tags && e\.tags\.length \? e\.tags\.join\("\|"\) : undefined\}>/.test(day));
+ok("the feed link is drawn only with `feed`, and a head link is added by the script only where the layout has none", /\{feed && <> <a class="wn-feed"/.test(wn) && /data-wn-feed/.test(js) && /link\[type="application\/atom\+xml"\]/.test(js));
+ok("the strip, the calendar, the new-since line and the pages line each turn off with their own prop", /people: peopleOn = true, calendar: calendarOn = true, facets: facetsOn = true, newSince: newSinceOn = true/.test(wn) && /\{peopleOn && \(/.test(wn) && /const cal = calendarOn \?/.test(wn) && /const fct = facetsOn \?/.test(wn) && /\{newSinceOn && <p class="wn-newline"/.test(wn));
+ok("the data block is JSON with < escaped, and the page works without it (the script returns when it is absent)", /id="wn-data" set:html=\{JSON\.stringify\(wnData\)\.replace\(\/<\/g, "\\\\u003c"\)\}/.test(wn) && /if \(!dataEl\) return;/.test(js));
+ok("the old counts (the period buttons and chips) come from the table of EVERY day, so they stay true when days are in files", /var allRows = 0; table\.forEach/.test(js) && /table\.forEach\(function \(r\) \{\s*if \(!inPer\(r\)\) return;/.test(js));
+ok("the filter box makes the page load every older day on its first use (reach() is -Infinity for a word) and says so", /\|\| \(\(q && q\.value\) \|\| ""\)\.trim\(\) \|\| outcome \|\| fxOn\(\)\) return -Infinity/.test(js) && /so that the filter covers the whole log/.test(js));
+ok("the older days are painted with the Atlas receipts already read (a wn:days event; no second request)", /dispatchEvent\(new CustomEvent\("wn:days"/.test(js) && /addEventListener\("wn:days"/.test(fs.readFileSync(path.join(kit, "lib", "receipts.client.js"), "utf8")));
+ok("an empty period says which day the latest entry is and offers everything (it used to say «Nothing recorded in the last 7 days» and stop)", /Show everything/.test(js) && /The latest entry is /.test(js) && /Nothing recorded yet\./.test(js));
+ok("a quiet archive opens on the period that has work and says so (server line and script line)", /id="wn-stale"/.test(wn) && /Nothing was recorded in the last 30 days\. This is the most recent work/.test(js));
 
 /* every class the new markup writes begins wn- */
 const classes = [...(wn + day).matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean);

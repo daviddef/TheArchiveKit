@@ -109,11 +109,30 @@ ok("dayAfter: month, year and leap-day ends", real.dayAfter("2026-11-30") === "2
   ok("people: a correction entry carries an empty people (the component reads it)", pc.people && pc.people.list.length === 0 && pc.people.nobody === false);
 }
 
+/* VERSION 3 (28 December 2026): the fields the new What's new parts read: chips, tags, pages, snapshots, and the living guard */
+{
+  const T = "2026-12-20";
+  const bp = (o) => real.buildPulse({ today: T, ...o });
+  const liv = { paths: ["/people/ada/"], slugs: ["ada"], names: ["Jane Living"], cutoffYear: 1946 };
+  const R = (x) => ({ when: "2026-12-19", what: "w", outcome: "found", ...x });
+  const e0 = (o) => bp(o).entries[0];
+  ok("v3: a correction row's wasChip and nowChip reach the entry, plain and clipped to 70", (() => { const e = e0({ corrections: [{ when: "2026-12-19", what: "x", wasChip: "the tree says 1887", nowChip: "r".repeat(120) }] }); return e.wasChip === "the tree says 1887" && e.nowChip.length <= 71; })());
+  ok("v3: no chips when the row has none (the card stays as it was)", e0({ corrections: [{ when: "2026-12-19", what: "x" }] }).wasChip === "" && e0({ corrections: [{ when: "2026-12-19", what: "x" }] }).nowChip === "");
+  ok("v3: a chip with a year on or after the living line is dropped when `living` is given, kept when it is not", e0({ corrections: [{ when: "2026-12-19", what: "x", wasChip: "born 1962", nowChip: "born 1963" }], living: liv }).wasChip === "" && e0({ corrections: [{ when: "2026-12-19", what: "x", wasChip: "born 1962", nowChip: "born 1963" }] }).wasChip === "born 1962");
+  ok("v3: a chip that names a withheld person is dropped, and so is its partner (say both, or neither)", (() => { const e = e0({ corrections: [{ when: "2026-12-19", what: "x", wasChip: "Jane Living", nowChip: "the register says Ada" }], living: liv }); return e.wasChip === "" && e.nowChip === ""; })());
+  ok("v3: a row that gives only one chip keeps it (the author chose that)", (() => { const e = e0({ corrections: [{ when: "2026-12-19", what: "x", nowChip: "the register says Ada" }], living: liv }); return e.wasChip === "" && e.nowChip === "the register says Ada"; })());
+  ok("v3: tags are sanitised (| to /, 28 characters, 16 at most)", (() => { const t = e0({ searched: [R({ tags: ["a|b", "x".repeat(40), ...Array.from({ length: 30 }, (_, i) => "t" + i)] })] }).tags; return t[0] === "a/b" && t[1].length <= 28 && t.length <= 16; })());
+  ok("v3: pages and the waypoint reach the entry for the pages line", (() => { const e = e0({ searched: [R({ pages: "1-47, 60-72", waypoint: "W1" })] }); return !!e.pg && typeof e.wk === "string" && e.wk.length > 0; })());
+  ok("v3: a person on a withheld page is dropped from a found row's people when `living` is given", (() => { const q = e0({ searched: [R({ for: [["/people/ada/", "Ada"], ["/people/bob/", "Bob"]] })], living: liv }).people; return q.list.length === 1 && q.list[0][0] === "/people/bob/"; })() && e0({ searched: [R({ for: [["/people/ada/", "Ada"]] })] }).people.list.length === 1);
+  ok("v3: a snapshot named by `snap` reaches the row only from the archive's own snapshot rows", e0({ searched: [R({ snap: "s1" })], snapshots: [{ id: "s1", page: "/p.jpg", people: [] }] }).snap && !e0({ searched: [R({ snap: "s1" })] }).snap && !e0({ searched: [R({ snap: "s2" })], snapshots: [{ id: "s1", page: "/p.jpg", people: [] }] }).snap);
+  ok("v3: pulse carries today and a guard for the strip and the feed", bp({ searched: [R({})] }).today === T && typeof bp({ searched: [R({})], living: liv }).guard.path === "function");
+}
+
 /* the rules shown to bite: break one in a copy, and the case it guards must fail */
 const src = fs.readFileSync(libPath, "utf8");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pulse-"));
 /* pulse.js imports ./receipts.js (12 November 2026): the copies need it beside them, as an ES module */
-fs.copyFileSync(path.join(here, "..", "lib", "receipts.js"), path.join(tmp, "receipts.js")); fs.copyFileSync(path.join(here, "..", "lib", "corrections.js"), path.join(tmp, "corrections.js")); fs.copyFileSync(path.join(here, "..", "lib", "when.js"), path.join(tmp, "when.js")); fs.writeFileSync(path.join(tmp, "package.json"), '{"type":"module"}');
+fs.copyFileSync(path.join(here, "..", "lib", "receipts.js"), path.join(tmp, "receipts.js")); fs.copyFileSync(path.join(here, "..", "lib", "corrections.js"), path.join(tmp, "corrections.js")); fs.copyFileSync(path.join(here, "..", "lib", "wn.js"), path.join(tmp, "wn.js")); fs.copyFileSync(path.join(here, "..", "lib", "when.js"), path.join(tmp, "when.js")); fs.writeFileSync(path.join(tmp, "package.json"), '{"type":"module"}');
 const BREAK = [
   ["future-date", "&& w.iso <= tomorrow", ""],
   ["one-day-ahead-kept", "const tomorrow = dayAfter(today);", "const tomorrow = today;"],
@@ -133,7 +152,7 @@ for (const [id, from, to, where] of BREAK) {
   let f = path.join(tmp, id + ".mjs");
   if (where === "when") {
     const dir = path.join(tmp, id); fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, "package.json"), '{"type":"module"}');
-    for (const n2 of ["receipts.js", "corrections.js"]) fs.copyFileSync(path.join(here, "..", "lib", n2), path.join(dir, n2));
+    for (const n2 of ["receipts.js", "corrections.js", "wn.js"]) fs.copyFileSync(path.join(here, "..", "lib", n2), path.join(dir, n2));
     fs.writeFileSync(path.join(dir, "when.js"), text.replace(from, to)); f = path.join(dir, "pulse.js"); fs.writeFileSync(f, src);
   } else fs.writeFileSync(f, src.replace(from, to));
   const lib = await import(pathToFileURL(f).href);
