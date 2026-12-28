@@ -33,15 +33,35 @@ async function suite(dir) {
     /* never more than maxRows inline (a day is not split), but at least one day */
     const cap = W.planDays(p.days, { today: TODAY, maxRows: 40 });
     t("plan-max-rows", cap.inline.reduce((s, d) => s + d.research.length, 0) <= 40 + 3 && cap.inline.length >= 1 && cap.trimmed === true && cap.inline.length < plan.inline.length);
-    t("plan-one-day-minimum", W.planDays(p.days, { today: TODAY, maxRows: 1 }).inline.length === 1);
+    t("plan-one-day-minimum", W.planDays(p.days, { today: TODAY, maxRows: 1, ribbonCards: 0 }).inline.length === 1);
     /* a small older part: everything inline, nothing to fetch */
     const small = P.buildPulse({ searched: [row(0), row(1), row(40), row(41)], today: TODAY });
-    t("plan-small-older-inline", W.planDays(small.days, { today: TODAY }).older.length === 0);
+    t("plan-small-older-inline", W.planDays(small.days, { today: TODAY, ribbonCards: 2 }).older.length === 0);
     /* a quiet archive (the newest entry is old): open on the 30 days that END at the newest entry, and say so */
     const quiet = P.buildPulse({ searched: BIG.map((r, i) => ({ ...r, when: iso(200 + Math.floor(i / 3)) })), today: TODAY });
     const q = W.planDays(quiet.days, { today: TODAY, minOlder: 0 });
     t("plan-stale-opens-on-newest-period", q.stale && q.stale.to === quiet.days[0].iso && q.inline.length > 0 && q.inline.every((d) => W.dayNum(d.iso) >= W.dayNum(quiet.days[0].iso) - 29) && q.older.length > 0);
     t("plan-not-stale-when-recent", plan.stale === null);
+    /* THE RIBBON'S DAYS (28 December 2026, from the Blažević rollout): the header ribbon links to the 4 newest cards (#d<day> on /whats-new/); those days are inline whatever the window says */
+    const links = (pp, pl) => pp.cards.slice(0, W.RIBBON_CARDS).filter((c) => c.type === "research").every((c) => pl.inline.some((d) => "d" + d.key === c.href.split("#")[1]));
+    const old = (back, n = 1) => Array.from({ length: n }, (_, k) => row(back, { what: `o${back}-${k}`, src: `Src ${k} — v${back}` }));
+    /* 4 newest cards spread over 40 days, all older than the window (a log quiet for three months), plus plenty of older work */
+    const spread = P.buildPulse({ searched: [...old(100), ...old(112), ...old(125), ...old(140), ...BIG.map((r, i) => ({ ...r, when: iso(150 + Math.floor(i / 3)) }))], today: TODAY });
+    const sp = W.planDays(spread.days, { today: TODAY });
+    t("plan-ribbon-days-inline", links(spread, sp) && sp.inline.some((d) => d.iso === iso(140)) && sp.older.length > 0 && sp.stale !== null);
+    /* the same in a log that is not quiet: today's work, then 4 weeks, 7 weeks and 10 weeks back */
+    const mixed = P.buildPulse({ searched: [...old(1), ...old(28), ...old(50), ...old(75), ...BIG.map((r, i) => ({ ...r, when: iso(100 + Math.floor(i / 3)) }))], today: TODAY });
+    const mp = W.planDays(mixed.days, { today: TODAY });
+    t("plan-ribbon-days-inline-recent-log", links(mixed, mp) && mp.stale === null && mp.inline.some((d) => d.iso === iso(75)) && mp.older.length > 0);
+    t("plan-ribbon-beats-max-rows", links(mixed, W.planDays(mixed.days, { today: TODAY, maxRows: 1 })) && W.planDays(mixed.days, { today: TODAY, maxRows: 1 }).inline.length === 4);
+    t("plan-ribbon-only-what-it-needs", mp.inline.length === 4 && mp.older.every((d) => d.iso < iso(75)));
+    /* a correction is a card of its own and links to its page, not to a day: the 4 newest cards are 4 corrections of one day, so no research day is wanted for the ribbon */
+    const cc = P.buildPulse({ searched: [...old(90), ...old(95), ...BIG.map((r, i) => ({ ...r, when: iso(120 + Math.floor(i / 3)) }))], corrections: [1, 2, 3, 4].map((k) => ({ when: iso(1), what: "fix " + k })), today: TODAY });
+    const cp = W.planDays(cc.days, { today: TODAY });
+    t("plan-ribbon-counts-corrections-as-cards", cc.cards.slice(0, 4).every((c) => c.type === "corrected") && W.ribbonDays(cc.days) === 0 && cp.inline.length === 1 && cp.older.length > 0, J(cp.inline.map((d) => d.iso)));
+    t("plan-ribbon-days-helper", W.ribbonDays(cc.days) === 0 && W.ribbonDays(mixed.days) === 4 && W.ribbonDays([]) === 0 && W.RIBBON_CARDS === 4 && W.DEFAULTS.ribbonCards === W.RIBBON_CARDS && W.ribbonDays(mixed.days, 2) === 2);
+    t("plan-older-day-ids", J(W.olderDayIds(mp)) === J(mp.older.map((d) => "d" + d.key)) && W.olderDayIds(mp).length === mp.older.length && W.olderDayIds(null).length === 0 && W.olderDayIds({ older: [] }).length === 0);
+    t("plan-ribbon-off", W.planDays(mixed.days, { today: TODAY, ribbonCards: 0 }).inline.length === 1 || W.planDays(mixed.days, { today: TODAY, ribbonCards: 0 }).inline.length === 2);
     const ch = W.chunkDays(plan.older, {});
     t("chunk-partition", ch.reduce((s, c) => s + c.days.length, 0) === plan.older.length && J(ch.flatMap((c) => c.days.map((d) => d.key))) === J(plan.older.map((d) => d.key)));
     t("chunk-sizes", ch.every((c) => c.rows <= W.DEFAULTS.chunkRows + 3 && c.days.length <= W.DEFAULTS.chunkDays) && ch.length > 1);
@@ -213,6 +233,9 @@ const BREAK = [
   ["a day is split by the row cap", { "wn.js": [["if (n > 0 && rows + r > K.maxRows) break;", "if (rows + r > K.maxRows) break;"]] }, ["plan-one-day-minimum"]],
   ["the window is not the window", { "wn.js": [["let from = today - K.windowDays + 1, stale = null;", "let from = today - K.windowDays * 3, stale = null;"]] }, ["plan-window"]],
   ["a quiet archive keeps an empty window", { "wn.js": [["if (cut === 0) {", "if (cut === -5) {"]] }, ["plan-stale-opens-on-newest-period", "plan-window"]],
+  ["the ribbon's days are forgotten", { "wn.js": [["n = Math.max(n, Math.min(days.length, ribbonDays(days, K.ribbonCards)));", ""]] }, ["plan-ribbon-days-inline", "plan-ribbon-days-inline-recent-log", "plan-ribbon-beats-max-rows"]],
+  ["the ribbon counts a correction as a day", { "wn.js": [["if (d.research.length && cards + d.corrections.length < n) last = i + 1;", "if (d.research.length || d.corrections.length) last = i + 1;"]] }, ["plan-ribbon-counts-corrections-as-cards", "plan-ribbon-days-helper"]],
+  ["the ribbon reads a different number than the panel", { "wn.js": [["export const RIBBON_CARDS = DEFAULTS.ribbonCards;", "export const RIBBON_CARDS = 3;"]] }, ["plan-ribbon-days-helper"]],
   ["a small older part still needs a file", { "wn.js": [["if (older.reduce((s, d) => s + rowsIn(d), 0) < K.minOlder) return", "if (false) return"]] }, ["plan-small-older-inline"]],
   ["a chunk splits a day", { "wn.js": [["&& cur.days.length) || cur.days.length >= K.chunkDays", "&& false) || cur.days.length >= K.chunkDays"]] }, ["chunk-sizes", "chunk-never-splits-a-day"]],
   ["the table counts only what is drawn", { "wn.js": [["const t = days.map((d) => {", "const t = days.slice(0, 20).map((d) => {"]] }, ["table-every-day", "table-counts-exceed-inline"]],

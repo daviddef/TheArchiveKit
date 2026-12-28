@@ -27,6 +27,12 @@ EVERY LINK SAYS WHAT IT LEADS TO, so a search page is never passed off as the re
 
 A records row flagged `living` or `hold` is never linked, by its key or by any identifier in its address.
 Text already inside a link is left alone, as are <h1>, navigation, code, and anything inside [data-no-sourcelink] or [data-cite-exempt].
+
+OLDER-DAY FILES (What's new v3, 28 December 2026): `/whats-new/` keeps its older days in files (`<base><key>.json`, `{"v":1,"key":..,"html":"<div class=wn-day>..."}`), drawn
+by the same component and put into the page in a browser. Their HTML is not a built page, so the pass above never saw it and a source name that is a link on the page
+was plain text once its day moved into a file. The same rules now run over the `html` of every file the page's own `#wn-data` lists (its folder `b`, each key in `c`),
+and over any `whats-new*older*/*.json` that is not listed; the fragment is read as if all of it were inside <main>. A file is written back only when a link was added,
+in the compact form the route wrote it. If a page has links only in its files, the page gets the stylesheet too.
 """
 import argparse
 import csv
@@ -40,6 +46,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import outdir as _outdir  # noqa: E402
+from wnolder import older_files  # noqa: E402       # the files a built /whats-new/ lists in its #wn-data (one reader for every tool)
 
 TOKEN = re.compile(r'<!--.*?-->|<!\[CDATA\[.*?\]\]>|<![^>]*>|<\?.*?\?>|</[A-Za-z][^>]*>|<[A-Za-z](?:"[^"]*"|\'[^\']*\'|[^>"\'])*>', re.S)
 TAGNAME = re.compile(r"</?([A-Za-z][^\s/>]*)")
@@ -397,10 +404,10 @@ def anchor(words, url, grade, title):
     return "<a%s>%s</a>" % (attrs, words)
 
 
-def link_page(page, rules, scope="main"):
-    """(new page, [(grade, words, url)], [words with no address])."""
+def link_page(page, rules, scope="main", fragment=False):
+    """(new page, [(grade, words, url)], [words with no address]). `fragment`: the text is a piece of a page (the HTML of an older-days file): all of it is in scope, and no <style> is added."""
     pieces, pos = [], 0
-    stack, in_scope, skip = [], 0, 0          # stack: (name, opened scope, skips)
+    stack, in_scope, skip = [], (1 if fragment else 0), 0          # stack: (name, opened scope, skips)
     block, linked = [], set()                 # the text of the passage so far, and the addresses already linked in it
     done, lost, raw_until = [], [], None
 
@@ -488,7 +495,7 @@ def link_page(page, rules, scope="main"):
     else:
         text(pos, len(page))
     out = "".join(pieces)
-    if done and "<style data-sourcelink>" not in out:
+    if done and not fragment and "<style data-sourcelink>" not in out:
         i = out.lower().find("</head>")
         out = out[:i] + STYLE + out[i:] if i >= 0 else STYLE + out
     return out, done, lost
@@ -507,6 +514,33 @@ def html_pages(dist):
                 yield os.path.join(d, f)
 
 
+def stray_older_files(dist):
+    """`whats-new*older*/*.json` that no page listed (the route's folder is the archive's to name)."""
+    for d, ds, fs in os.walk(dist):
+        ds[:] = sorted(x for x in ds if x not in ("node_modules", "_astro", ".git"))
+        if re.match(r"whats-new.*older", os.path.basename(d)):
+            for f in sorted(fs):
+                if f.lower().endswith(".json"):
+                    yield os.path.join(d, f)
+
+
+def link_older(path, rules, scope="main"):
+    """(new file text or None when nothing changes, [(grade, words, url)], [words with no address]) for one older-days file."""
+    with open(path, encoding="utf-8", errors="surrogateescape", newline="") as fh:
+        raw = fh.read()
+    try:
+        d = json.loads(raw)
+    except ValueError:
+        return None, [], []
+    if not isinstance(d, dict) or not isinstance(d.get("html"), str):
+        return None, [], []
+    new, done, lost = link_page(d["html"], rules, scope, fragment=True)
+    if new == d["html"]:
+        return None, done, lost
+    d["html"] = new
+    return json.dumps(d, ensure_ascii=False, separators=(",", ":")), done, lost
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Link the sources the built pages name.")
     ap.add_argument("--dist", default="dist")
@@ -523,6 +557,30 @@ def main(argv=None):
         if not pages:
             raise Refusal("no built page under %s: nothing was examined" % dist)
         counts, changed, lost_n, report = dict.fromkeys(GRADES, 0), 0, 0, []
+        seen_older, n_older, changed_older = set(), 0, 0
+
+        def do_older(path, dest):
+            """link one older-days file; True when it got a link"""
+            nonlocal lost_n, changed, changed_older, n_older
+            if path in seen_older:
+                return False
+            seen_older.add(path)
+            n_older += 1
+            text, done, lost = link_older(path, rules, a.scope)
+            for g, _w, _u in done:
+                counts[g] += 1
+            lost_n += len(lost)
+            if done or lost:
+                report.append({"page": os.path.relpath(path, dist), "linked": done, "noAddress": lost})
+            if text is not None:
+                changed += 1
+                changed_older += 1
+                if not a.check:
+                    with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as fh:
+                        fh.write(text)
+                return True
+            return False
+
         for p in pages:
             with open(p, encoding="utf-8", errors="surrogateescape", newline="") as fh:
                 page = fh.read()
@@ -534,19 +592,25 @@ def main(argv=None):
             lost_n += len(lost)
             if done or lost:
                 report.append({"page": os.path.relpath(p, dist), "linked": done, "noAddress": lost})
+            if sum(1 for f in older_files(dist, page, a.base) if do_older(f, p)) and "<style data-sourcelink>" not in new:
+                i = new.lower().find("</head>")
+                new = new[:i] + STYLE + new[i:] if i >= 0 else STYLE + new
             if new != page:
                 changed += 1
                 if not a.check:
                     with open(p, "w", encoding="utf-8", errors="surrogateescape", newline="") as fh:
                         fh.write(new)
+        for f in stray_older_files(dist):
+            do_older(f, None)
     except Refusal as e:
         print("sourcelink: REFUSED. %s" % e)
         return 2
     if a.report:
         with open(a.report, "w", encoding="utf-8") as fh:
             json.dump(report, fh, ensure_ascii=False, indent=1)
-    print("sourcelink: %d pages; %s %d links on %d pages (%s); %d citations with no address held"
-          % (len(pages), "would add" if a.check else "added", sum(counts.values()), changed,
+    print("sourcelink: %d pages%s; %s %d links on %d pages%s (%s); %d citations with no address held"
+          % (len(pages), " and %d older-day files" % n_older if n_older else "", "would add" if a.check else "added", sum(counts.values()), changed - changed_older,
+             " and %d older-day files" % changed_older if changed_older else "",
              ", ".join("%d %s" % (counts[g], g) for g in GRADES if counts[g]) or "none", lost_n))
     return 0
 

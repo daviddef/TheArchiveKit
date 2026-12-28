@@ -35,6 +35,7 @@ from urllib.parse import unquote
 import os.path as _p, sys as _sys
 _sys.path.insert(0, _p.dirname(_p.abspath(__file__)))
 import outdir as _outdir  # ARCHIVE_OUT beats --dist; see kit/tools/outdir.py
+import wnolder as _wnolder  # the older days of /whats-new/ are in files, and a link to one is not broken (kit/tools/wnolder.py)
 
 
 CANON = {"documented", "probable", "inferred", "family", "disputed"}
@@ -141,7 +142,8 @@ def main():
     W = lambda c, w, d: warn.append((c, w, d))
 
     # every id on every page, for anchor resolution
-    ids = {u: set(re.findall(r'\bid="([^"]+)"', s)) for u, s in pages.items()}
+    # (a page that lists older-days files, /whats-new/, also has the ids inside them: a card's, a day's, a calendar square's target)
+    ids = {u: set(re.findall(r'\bid="([^"]+)"', s)) | (_wnolder.older_ids(a.dist, s, base) if 'id="wn-data"' in s else set()) for u, s in pages.items()}
 
     # ...and how many times each one occurs, which the set above throws away.
     # Scripts are stripped here and not above: a template inside <script> can

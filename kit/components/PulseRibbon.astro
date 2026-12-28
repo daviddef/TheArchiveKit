@@ -8,9 +8,10 @@
    with it this ribbon: a phone reaches /whats-new/ and /search/ from the drawer, and any element with data-search-open opens the popup. */
 import { u } from "../lib/url.js";
 import { CARD, fmtDay, nf, tiles } from "../lib/pulse.js";
+import { RIBBON_CARDS } from "../lib/wn.js";     /* the same number lib/wn.js planDays reads, so /whats-new/ always draws the days these cards link to */
 /* props: pulse = buildPulse(...) from the archive's own src/lib/pulse.js */
 const { pulse } = Astro.props;
-const top = pulse.cards.slice(0, 4);
+const top = pulse.cards.slice(0, RIBBON_CARDS);
 const c = pulse.counts;
 const tip = `${nf(c.people)} people, ${nf(c.logged)} searches logged: what's new and the archive in numbers`;
 ---

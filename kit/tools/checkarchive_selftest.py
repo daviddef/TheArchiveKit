@@ -100,5 +100,32 @@ case("a redirect whose encoded canonical leads to nothing built fails", rc == 1 
 rc, out = run(build(sitemap=["/", "/people/%s-gone/" % ENC]))
 case("a sitemap that lists an encoded address that is not built fails", rc == 1 and "sitemap" in out, out)
 
+print("the older days of /whats-new/ are in files (28 December 2026)")
+
+
+def wn_build(links, files=("2026-10-01",), listed=("2026-10-01",)):
+    """a dist whose /whats-new/ lists older-days files; the home page links to `links`"""
+    import json
+    dist = build(links=links)
+    data = '<script type="application/json" id="wn-data">%s</script>' % json.dumps({"b": "/whats-new-older/", "c": [[k, "", "", 1] for k in listed]})
+    write(dist, "/whats-new/", page("What's new", '<li class="wn-day" id="d2026-11-20"></li><a href="/">home</a>' + data))
+    os.makedirs(os.path.join(dist, "whats-new-older"), exist_ok=True)
+    for k in files:
+        with open(os.path.join(dist, "whats-new-older", k + ".json"), "w", encoding="utf-8") as f:
+            json.dump({"v": 1, "key": k, "html": '<li class="wn-day" id="d%s"></li>' % k}, f)
+    return dist
+
+
+rc, out = run(wn_build(["/whats-new/#d2026-11-20"]))
+case("a link to a day drawn in the page passes", rc == 0, out)
+rc, out = run(wn_build(["/whats-new/#d2026-10-01"]))
+case("a link to a day that is only in a listed older-days file passes", rc == 0, out)
+rc, out = run(wn_build(["/whats-new/#d2026-09-09"]))
+case("a link to a day that is in neither the page nor its files still fails", rc == 1 and "#d2026-09-09" in out, out)
+rc, out = run(wn_build(["/whats-new/#d2026-10-01"], files=(), listed=("2026-10-01",)))
+case("a day in a file that is listed but not built is not found", rc == 1 and "#d2026-10-01" in out, out)
+rc, out = run(wn_build(["/whats-new/#d2026-10-01"], files=("2026-10-01",), listed=()))
+case("a file the page does not list is not read", rc == 1 and "#d2026-10-01" in out, out)
+
 print("checkarchive selftest: %s" % ("ok" if not bad else "%d FAILED" % bad))
 sys.exit(1 if bad else 0)
