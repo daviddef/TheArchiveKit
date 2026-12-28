@@ -166,6 +166,13 @@ Measured on the real Defranceschi page (headless Chrome, 4× CPU throttle, media
 
 (The percentages are the measured ratio of the real font's width to the fallback's for a paragraph of the log's own text; IBM Plex Mono is within 0.1% of Courier New and needs nothing.) `whatsnew_logic.mjs` holds each reservation in `npm test`.
 
+### Two more causes of layout shift (28 December 2026, second pass)
+
+Found by recording which nodes moved (`LayoutShift.sources`) on the rolled-out archives; both are fixed in `components/WhatsNew.astro`, and `whatsnew_logic.mjs` holds each.
+
+1. **No width in What's new is set in `ch`.** A `ch` is the width of the box's own font's «0», and the page is first set in the fallback and then in the web font: at 19px Georgia's zero scaled by the 86.6% EB Garamond fallback is 10.09px, EB Garamond's is 9.12px, so the footer note («Know something this archive does not?», `max-width:64ch`) was 646px wide until the font arrived and 583px after, its text re-wrapped, and the days above it moved 3px (0.127 at 820px on Blažević). Every cap is now in `em`, worked out from the web fonts' own zeros: `.wn-foot` 64 zeros of EB Garamond (0.48em) = **30.72em**; `.wn-pg` (the page chips, 12px Libre Franklin, zero 0.688em) 30 zeros = **20.64em**, 23 zeros on a phone = **15.82em**. The box is the same width in either font. An archive that sets a local `max-width` in `em` for the note (Blažević did) can delete it; the Kit's stylesheet loads after the archive's and wins at equal specificity anyway.
+2. **The period buttons are shown by the script, and used to take no room until then.** On a phone the word box was a full row in the HTML and jumped to beside the buttons when `wn.client.js` showed them (0.012 at 375px). A line above the toolbar sets `html.wn-js` (only when the page has script); with it, `#wn-periods[hidden]` is `display:inline-flex;visibility:hidden`, so the room is there from the first paint, invisible and out of the tab order. With no script the class is never set and the buttons stay out of the layout (no blank gap; the word box has the line). If the buttons are still hidden at `load` (the script failed, or the page has no `#wn-data`) the class is removed again. The pressed button is drawn pressed in the HTML (`aria-pressed` follows the period the page opens on at build time), because the pressed one is bold and so wider, and the box beside it would change width if the script chose another.
+
 ### Follow-ups from the eight-archive rollout (28 December 2026)
 
 Four things the rollout pull requests found. Each is in the Kit; an archive only re-pins (what each archive's checker needs is under 3).
