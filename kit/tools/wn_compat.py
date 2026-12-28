@@ -157,7 +157,7 @@ def selftest():
     A = parse(page(row % "" + row % ""))
     ok("the same page is the same", compare(A, (parse(page(row % "" + row % "")), "/nowhere")) == [])
     ok("the additive attribute data-t is ignored", compare(A, (parse(page(row % ' data-t="a|b"' + row % "")), "/nowhere")) == [])
-    ok("new elements around the rows are not a difference", compare(A, (parse(page(row % "" + row % "", '<p class="wn-ppl">People</p><details class="wn-calbox"></details>')), "/nowhere")) == [])
+    ok("new elements around the rows are not a difference", compare(A, (parse(page(row % "" + row % "", '<details class="wn-ppl">People</details><details class="wn-calbox"></details>')), "/nowhere")) == [])
     ok("a changed word in a row is caught", compare(A, (parse(page((row % "").replace(">A<", ">B<") + row % "")), "/nowhere")) != [])
     ok("a changed receipts hook is caught", compare(A, (parse(page((row % "").replace('data-state="in-atlas"', 'data-state="not-sent"') + row % "")), "/nowhere")) != [])
     ok("a lost row is caught", compare(A, (parse(page(row % "")), "/nowhere")) != [])

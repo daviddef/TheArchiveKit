@@ -109,7 +109,7 @@ and `<WhatsNew pulse={pulse} older … />` in the page (`older` = `true`, or the
 
 ### 2. New since your last visit
 
-The script stores `{newest day seen, how many that day held}` under `wn-seen:<path>` in `localStorage` (every access in try/catch; with storage blocked the page renders as before). A new entry is one on a day newer than the stored day (or more entries on that day, shown as a count on the day header). After 6 hours away a visit becomes a «new» visit: entries get a small «new» mark and one line shows «12 new since 21 December», **Jump to the first** and **Mark all as seen**. The first visit shows no marks. Nothing is sent anywhere. Off: `<WhatsNew newSince={false} />`.
+The script stores `{newest day seen, how many that day held}` under `wn-seen:<path>` in `localStorage` (every access in try/catch; with storage blocked the page renders as before). A new entry is one on a day newer than the stored day (or more entries on that day, shown as a count on the day header). After 6 hours away a visit becomes a «new» visit: entries get a small «new» mark and one line shows «12 new since 21 December», **Jump to the first** and **Mark all as seen**; the line floats at the bottom of the screen (`position:fixed`) so that it pushes nothing down. The first visit shows no marks. Nothing is sent anywhere. Off: `<WhatsNew newSince={false} />`.
 
 ### 3. Corrections as «was» / «now»
 
@@ -119,7 +119,7 @@ A correction card shows two short chips, **was: X · now: Y**, before the long s
 
 ### 4. People this period
 
-A line under the numbers: «People in this period: A, B, C and 12 more», each a link to the person page, de-duplicated and newest first, from the `for` links the found rows already carry. It follows the period button (the script rebuilds it from the rows on screen; for «Everything» it uses the whole-log list in `#wn-data`). Living people are never shown: pass `living` to `buildPulse` (the same paths, slugs and names the person pages withhold); a row whose person is withheld stays withheld, in the strip, the feed and the row's own «found for» chip. Without `living`, only what the existing rules already let through is shown. Off: `people={false}`.
+One fixed-height line under the numbers: «People this period 508 Ann, Bea, Cai…» (the names run on under an ellipsis); it opens to the full list, each name a link to the person page, de-duplicated and newest first, from the `for` links the found rows already carry. It follows the period button (the script rebuilds it from the rows on screen; for «Everything» it uses the whole-log list in `#wn-data`). Living people are never shown: pass `living` to `buildPulse` (the same paths, slugs and names the person pages withhold); a row whose person is withheld stays withheld, in the strip, the feed and the row's own «found for» chip. Without `living`, only what the existing rules already let through is shown. Off: `people={false}`.
 
 ### 5. Research calendar
 
@@ -148,6 +148,23 @@ and `<WhatsNew feed="/whats-new.atom" />`. The last 50 entries (title, date, lin
 ### 9. Thumbnails on finds
 
 Pass the archive's own snapshot rows (`site/src/data/snapshots.json`) to `buildPulse({ snapshots })`; a found row with `snap: "<snapshot id>"` (or whose `for` people match a snapshot's) shows a 64 × 48 thumbnail (fixed box, `loading="lazy"`, alt «The page behind this reading: …») linking to `/snapshots/#<id>`. It only ever uses the cropped snapshot the archive already publishes (`imageHref` in `lib/snapshots.js`); nothing is fetched, copied or added.
+
+### What the page reserves, and why (layout shift, 28 December 2026)
+
+Measured on the real Defranceschi page (headless Chrome, 4× CPU throttle, median of 5, `PerformanceObserver` `layout-shift`): the page moved 0.04 to 0.25 as it loaded. The causes, found by recording which nodes moved, and what the Kit now does about each:
+
+* **A strip whose height depends on how the web font wraps its text** moved everything below it by a line (24px at 375px). The people strip is now ONE fixed-height line (`height:26px`, names under an ellipsis) that opens to the list; the calendar's summary and the pages-read line are one line each (ellipsis); the figures on a phone sit in two fixed columns, so a font swap cannot change their row count.
+* **Something the script changes after load** moved what was already on screen: the Atlas line «checked just now…» grows from one line to two (three on a phone) when the script rewrites it, so it now reserves that height (`min-height` 38px, 57px on a phone) when it is wired; «N new since …» floats over the page; the calendar no longer opens itself on a wide screen (it pushed the days down 220px).
+* **The pages-read line sat as a third flex item in the numbers panel** and squeezed the figures into one column at 768px and up (an overprint, not only a shift): the panel wraps and the line takes its own row.
+* **The web font itself** (what is left): the archives load EB Garamond and Libre Franklin from Google Fonts with `display=swap`, and the page is first set in Georgia and Arial, which are 15% and 3% different in width, so every wrapped paragraph re-wraps when the font arrives. The Kit does not own that stylesheet (each archive's `public/styles.css` does), so **each archive adds this once, to `public/styles.css`**, which took Defranceschi from 0.11 / 0.02 / 0.19 / 0.01 to 0.012 / 0.003 / 0.002 / 0.003 at 375 / 768 / 820 / 1024px:
+
+```css
+@font-face{font-family:"EB Garamond Fallback";src:local("Georgia");size-adjust:86.6%}
+@font-face{font-family:"Libre Franklin Fallback";src:local("Arial");size-adjust:102.9%}
+:root{--serif:"EB Garamond","EB Garamond Fallback",Georgia,"Times New Roman",serif;--sans:"Libre Franklin","Libre Franklin Fallback","Helvetica Neue",Arial,sans-serif}
+```
+
+(The percentages are the measured ratio of the real font's width to the fallback's for a paragraph of the log's own text; IBM Plex Mono is within 0.1% of Courier New and needs nothing.) `whatsnew_logic.mjs` holds each reservation in `npm test`.
 
 ### New row fields and options
 

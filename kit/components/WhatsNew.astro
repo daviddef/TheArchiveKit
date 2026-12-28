@@ -68,7 +68,7 @@ const dper = anyIn(7) ? 7 : anyIn(30) ? 30 : 0;                        /* the pe
 const inPer = (e) => !dper || dayNum(e.iso) > bt - dper;
 const pplAll = peopleOf(pulse.entries, pulse.guard), pplNow = peopleOf(pulse.entries.filter(inPer), pulse.guard);
 const pplJson = pplAll.slice(0, DEFAULTS.peopleCap).map(([h, n]) => [u(h), n]);
-const PEOPLE_SHOWN = 8;
+const PEOPLE_PREVIEW = 6;
 const cal = calendarOn ? calendarOf(days) : null;
 const blocks = cal ? calBlocks(cal) : [];
 const fct = facetsOn ? facetsOf(pulse.entries, { tagLabel, skipTags }) : [];
@@ -136,11 +136,11 @@ const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB"
     )}
   </section>
   {peopleOn && (
-    <div class="wn-ppl" id="wn-ppl" hidden={!pplNow.length}>
-      {pplNow.length > 0 && <><span class="wn-pl">{dper ? "People this period" : "People in the log"}</span><b>{nf(pplNow.length)}</b>
-        {pplNow.slice(0, PEOPLE_SHOWN).map(([h, n]) => <a class="wn-pg" href={u(h)} title={n}>{n}</a>)}
-        {pplNow.length > PEOPLE_SHOWN && <details class="wn-am"><summary>and {nf(pplNow.length - PEOPLE_SHOWN)} more</summary>{pplNow.slice(PEOPLE_SHOWN, DEFAULTS.peopleCap).map(([h, n]) => <a class="wn-pg" href={u(h)} title={n}>{n}</a>)}</details>}</>}
-    </div>
+    <details class="wn-ppl" id="wn-ppl" hidden={!pplNow.length}>
+      {pplNow.length > 0 && <>
+        <summary><span class="wn-pl">{dper ? "People this period" : "People in the log"}</span><b>{nf(pplNow.length)}</b><span class="wn-pv">{pplNow.slice(0, PEOPLE_PREVIEW).map(([h, n]) => n).join(", ")}</span></summary>
+        <div class="wn-pp">{pplNow.slice(0, DEFAULTS.peopleCap).map(([h, n]) => <a class="wn-pg" href={u(h)} title={n}>{n}</a>)}{pplNow.length > DEFAULTS.peopleCap && <span class="wn-pm">and {nf(pplNow.length - DEFAULTS.peopleCap)} more</span>}</div></>}
+    </details>
   )}
   {cal && cal.active > 0 && (
     <details class="wn-calbox" id="wn-cal">
@@ -242,13 +242,15 @@ const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB"
   .wn-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:0 0 8px;font-family:var(--sans);font-size:13px;color:var(--ink-2)}
   .wn-meta b{color:var(--ink)}
   .wn-count{margin:0;font-family:var(--sans);font-size:12.5px;color:var(--ink-3);min-height:0}
-  .wn-sum{display:flex;align-items:baseline;gap:4px 16px;margin:0 0 14px;padding:7px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--panel,transparent)}
+  .wn-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:0 0 14px;padding:7px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--panel,transparent)}
   .wn-sum .wn-sh{flex:none;margin:0;font-family:var(--mono);font-size:10.5px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
   /* the figures WRAP at every width (28 December 2026): at 768px six of them are about 600px of content in a 513px box, and a strip that scrolls sideways hid the last one */
   .wn-figs{margin:0;min-width:0;flex:1;display:flex;flex-wrap:wrap;gap:2px 18px;overflow:visible;font-family:var(--sans);font-size:13px;color:var(--ink-2)}
   .wn-figs span{flex:none;white-space:nowrap}
   .wn-figs b{font-family:var(--serif);font-size:16px;color:var(--ink);font-weight:700;margin-right:2px}
-  .wn-asof{margin:0 0 10px;font-family:var(--sans);font-size:12.5px;color:var(--ink-3)}
+  .wn-asof{margin:0 0 10px;font-family:var(--sans);font-size:12.5px;line-height:19px;color:var(--ink-3)}
+  /* the script rewrites this line («checked just now; rows not yet live are as of …»), which is longer: reserve its settled height (2 lines, 3 on a phone) so it does not push the days down */
+  .wn-asof[data-live]:not([hidden]){min-height:38px}
   .wn-asof[hidden]{display:none}
 
   /* the timeline: a day is a header across the page (date, count, hairline), its cards beneath at the full width */
@@ -373,7 +375,9 @@ const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB"
   .wn-fxc{font-family:var(--sans);font-size:13px;padding:7px 12px;border:1px solid var(--rule-strong);border-radius:999px;background:transparent;color:var(--ink-2);cursor:pointer}
   .wn-fxm{flex:1 0 100%;margin:0;font-size:12px;color:var(--ink-3)}
   /* new since your last visit, and the period that has nothing */
-  .wn-newline{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0 0 8px;padding:7px 12px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-wash);font-family:var(--sans);font-size:13px;color:var(--ink)}
+  /* «N new since …» floats at the bottom of the screen instead of sitting in the flow: it appears after the script has read localStorage, and an in-flow line pushed everything
+     already on screen down by its own height (a layout shift on every return visit) */
+  .wn-newline{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:9px 14px;border:1px solid var(--accent);border-radius:12px;background:var(--accent-wash);box-shadow:0 4px 18px rgba(0,0,0,.18);font-family:var(--sans);font-size:13px;color:var(--ink)}
   .wn-newline[hidden],.wn-stale[hidden],.wn-ppl[hidden],.wn-moreb[hidden],#wn-pgp[hidden]{display:none}
   .wn-nt{font-weight:600}
   .wn-nw{display:inline-block;margin-right:7px;padding:1px 6px;border-radius:4px;background:var(--accent);color:var(--ground,#fff);font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;line-height:1.5;vertical-align:1px}
@@ -381,13 +385,23 @@ const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB"
   .wn-dh{flex-wrap:wrap}   /* the «11 new» count beside a long date and its counts wraps instead of widening the phone page (nothing changes where the header already fits) */
   .wn-stale{margin:0 0 8px;padding:6px 12px;border-left:3px solid var(--ochre,#b98a3e);font-family:var(--sans);font-size:13px;color:var(--ink-2)}
   /* the pages read, the people, the calendar */
-  .wn-pgs{margin:5px 0 0;font-family:var(--sans);font-size:12.5px;color:var(--ink-2)}
+  .wn-pgs{flex:0 0 100%;margin:3px 0 0;font-family:var(--sans);font-size:12.5px;line-height:18px;height:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink-2)}   /* one line, ellipsis: its height does not depend on the font */
   .wn-pga{color:var(--ink-3)}.wn-pga[hidden]{display:none}
-  .wn-ppl{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 6px;margin:0 0 10px;font-family:var(--sans);font-size:13px;color:var(--ink-2)}
-  .wn-pl{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
-  .wn-ppl>b{font-family:var(--serif);font-size:15px;color:var(--ink);margin-right:2px}
+  /* the people strip: ONE fixed-height line (the names run on under an ellipsis), the full list opens below it. Its height never depends on how the web font wraps the names, so
+     the font swapping in cannot push the calendar and the days down (a wrapping strip grew a line at 375px and moved the whole page 24px). */
+  .wn-ppl{margin:0 0 10px;font-family:var(--sans);font-size:13px;color:var(--ink-2)}
+  .wn-ppl>summary{display:flex;align-items:baseline;gap:6px;height:26px;line-height:26px;overflow:hidden;white-space:nowrap;cursor:pointer;list-style:none}
+  .wn-ppl>summary::-webkit-details-marker{display:none}
+  .wn-ppl>summary::before{content:"\25B8";flex:none;font-size:10px;color:var(--ink-3)}
+  .wn-ppl[open]>summary::before{content:"\25BE"}
+  .wn-ppl>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+  .wn-pl{flex:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+  .wn-ppl b{flex:none;font-family:var(--serif);font-size:15px;color:var(--ink);margin-right:2px}
+  .wn-pv{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .wn-pp{display:flex;flex-wrap:wrap;gap:4px 6px;padding:4px 0 2px}
+  .wn-pm{font-size:12.5px;color:var(--ink-3)}
   .wn-calbox{margin:0 0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--panel,transparent);font-family:var(--sans)}
-  .wn-calbox>summary{cursor:pointer;padding:8px 12px;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .wn-calbox>summary{cursor:pointer;padding:8px 12px;font-size:13.5px;font-weight:600;color:var(--ink);height:36px;line-height:20px;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}   /* one line (20px of text and its 8px above and below): a second line under the swapped font moved the page */
   .wn-calbox>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
   .wn-cs{font-weight:400;font-size:12.5px;color:var(--ink-3);margin-left:6px}
   .wn-cbs{display:flex;flex-wrap:wrap;gap:6px 18px;padding:2px 12px 6px}
@@ -445,7 +459,10 @@ const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB"
     .wn-chips{padding:1px 34px 1px 1px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent)}
     .wn-chip{padding:4px 8px 4px 7px}
     .wn-sum{flex-direction:column;gap:3px;padding:6px 10px}
-    .wn-figs{width:100%;flex:none}
+    .wn-pgs{flex:none;width:100%;min-width:0}   /* (the panel aligns to the baseline, so the line would size to its text, and a nowrap line of 480px widened a 375px page) */
+    .wn-asof[data-live]:not([hidden]){min-height:57px}
+    .wn-figs{width:100%;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}   /* two fixed columns: how many rows the figures take no longer depends on the font they are set in (a swap changed it by a row, 24px) */
+    .wn-figs span{min-width:0;overflow:hidden;text-overflow:ellipsis}
     .wn-when{font-size:18px}
     .wn-item{padding:7px 11px 8px}
     .wn-row{padding:5px 0;gap:2px 10px}

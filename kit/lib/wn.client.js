@@ -189,7 +189,7 @@
   }
 
   /* ---- the people strip: the people the rows of the shown period were found for, once each, newest first ---- */
-  var ppl = document.getElementById("wn-ppl"), SHOWN_PEOPLE = 8;
+  var ppl = document.getElementById("wn-ppl"), PREVIEW = 6, PCAP = 60;
   function renderPeople() {
     if (!ppl) return;
     var list2 = [];
@@ -200,21 +200,19 @@
         qsa(".wn-for a.wn-pg", d).forEach(function (a) { var h = a.getAttribute("href"); if (!seen[h]) { seen[h] = 1; list2.push([h, a.textContent]); } });
       });
     } else list2 = (data.p || []).slice();
-    var nAll = per ? list2.length : (data.pn || list2.length);
+    var nAll = per ? list2.length : (data.pn || list2.length), open = ppl.open;
     while (ppl.firstChild) ppl.removeChild(ppl.firstChild);
     if (!list2.length) { ppl.hidden = true; return; }
-    var lab = document.createElement("span"); lab.className = "wn-pl"; lab.textContent = per ? "People this period" : "People in the log"; ppl.appendChild(lab);
-    var cnum = document.createElement("b"); cnum.textContent = nf(nAll); ppl.appendChild(cnum);
-    function link(p) { var a = document.createElement("a"); a.className = "wn-pg"; a.href = p[0]; a.title = p[1]; a.textContent = p[1]; return a; }
-    list2.slice(0, SHOWN_PEOPLE).forEach(function (p) { ppl.appendChild(link(p)); });
-    var rest = list2.slice(SHOWN_PEOPLE);
-    if (rest.length) {
-      var d = document.createElement("details"), s = document.createElement("summary"); d.className = "wn-am";
-      s.textContent = "and " + nf(nAll - SHOWN_PEOPLE) + " more"; d.appendChild(s);
-      rest.forEach(function (p) { d.appendChild(link(p)); });
-      ppl.appendChild(d);
-    }
-    ppl.hidden = false;
+    /* the same shape the page is built with: ONE fixed-height summary line, the links in a panel under it */
+    var sm = document.createElement("summary"), lab = document.createElement("span"); lab.className = "wn-pl"; lab.textContent = per ? "People this period" : "People in the log"; sm.appendChild(lab);
+    var cnum = document.createElement("b"); cnum.textContent = nf(nAll); sm.appendChild(cnum);
+    var pv = document.createElement("span"); pv.className = "wn-pv"; pv.textContent = list2.slice(0, PREVIEW).map(function (p) { return p[1]; }).join(", "); sm.appendChild(pv);
+    ppl.appendChild(sm);
+    var pp = document.createElement("div"); pp.className = "wn-pp";
+    list2.slice(0, PCAP).forEach(function (p) { var a = document.createElement("a"); a.className = "wn-pg"; a.href = p[0]; a.title = p[1]; a.textContent = p[1]; pp.appendChild(a); });
+    if (nAll > PCAP) { var m = document.createElement("span"); m.className = "wn-pm"; m.textContent = "and " + nf(nAll - PCAP) + " more"; pp.appendChild(m); }
+    ppl.appendChild(pp);
+    ppl.open = open; ppl.hidden = false;
   }
   /* ---- «In this period: 3 books walked, 1,204 images read» ---- */
   var pgp = document.getElementById("wn-pgp");
@@ -323,7 +321,7 @@
       var same = location.hash === h; location.hash = h;
       if (same) openDay();                                   // (an unchanged address fires no hashchange)
     });
-    if (window.matchMedia && matchMedia("(min-width:900px)").matches) cal.open = true;
+    /* the calendar stays closed until asked: opening it on a wide screen after load pushed the days down 220px (a layout shift on every desktop visit) */
   }
 
   /* ---- NEW SINCE YOUR LAST VISIT (localStorage only; nothing leaves the page) ---- */
