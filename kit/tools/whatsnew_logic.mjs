@@ -78,21 +78,28 @@ ok("the word box is 240px where there is room (it was its 20 default characters,
 ok("a placeholder too long for the box ends in an ellipsis, not a hard cut", /\.wn-find input\{[^}]*text-overflow:ellipsis/.test(css) && /\.wn-find input::placeholder\{text-overflow:ellipsis\}/.test(css));
 ok("the built placeholder is unchanged (wn_compat compares it): «Filter: <tries>», else «Filter by a word»", /placeholder=\{tries \? "Filter: " \+ tries : "Filter by a word"\}/.test(wn));
 {
-  const snip = (js.match(/if \(q && window\.matchMedia\) \{[\s\S]*?\n  \}\n/) || [""])[0];
-  ok("the script shortens the placeholder under 720px and says so in one place", /max-width:720px/.test(snip) && /"Filter"/.test(snip));
-  const run = (matches, tries) => {
-    const attrs = { placeholder: tries }; let listener = null; const mq = { matches, addEventListener: (_e, f) => { listener = f; } };
-    const q = { getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } };
-    new Function("q", "window", snip)(q, { matchMedia: () => mq });
-    return { attrs, flip: (m) => { mq.matches = m; listener && listener(); } };
+  const snip = (js.match(/if \(q && document\.createElement\) \{[\s\S]*?\n  \}\n/) || [""])[0];
+  ok("the script measures the placeholder with the box's own font and falls back to «Filter»", /measureText\(phFull\)\.width <= room/.test(snip) && /"Filter"/.test(snip) && /addEventListener\("resize", phFit\)/.test(snip) && !/matchMedia/.test(snip) && /new ResizeObserver\(phFit\)\.observe\(q\)/.test(snip));
+  /* a stub page: the box is `width` px wide with 12px padding each side, and a character is 7px wide */
+  const run = (tries, width) => {
+    const attrs = { placeholder: tries }; let onResize = null, ready = null;
+    const q = { clientWidth: width, getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } };
+    const doc = { createElement: () => ({ getContext: () => ({ font: "", measureText: function (t) { return { width: t.length * 7 }; } }) }), fonts: { ready: { then: (f) => { ready = f; } } } };
+    const win = { addEventListener: (e, f) => { if (e === "resize") onResize = f; } };
+    new Function("q", "document", "window", "getComputedStyle", snip)(q, doc, win, () => ({ fontStyle: "normal", fontWeight: "400", fontSize: "13px", fontFamily: "x", paddingLeft: "12px", paddingRight: "12px" }));
+    return { attrs, q, resize: (w) => { q.clientWidth = w; onResize(); }, ready: () => ready && ready() };
   };
-  const a = run(true, "Filter: Alpha, Beta, Gamma"), b = run(false, "Filter: Alpha, Beta, Gamma"), c = run(true, "Filter by a word");
-  ok("a phone's box reads «Filter»", a.attrs.placeholder === "Filter" && c.attrs.placeholder === "Filter");
-  ok("a wider screen keeps the archive's words", b.attrs.placeholder === "Filter: Alpha, Beta, Gamma");
-  a.flip(false); b.flip(true);
-  ok("turning the phone to a wider width brings the words back, and the other way round", a.attrs.placeholder === "Filter: Alpha, Beta, Gamma" && b.attrs.placeholder === "Filter");
-  const none = run(true, ""); ok("a box with no placeholder is left alone", none.attrs.placeholder === "");
-  ok("with no matchMedia nothing is changed and nothing throws", (() => { try { const attrs = { placeholder: "Filter: x" }; new Function("q", "window", snip)({ getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } }, {}); return attrs.placeholder === "Filter: x"; } catch (e) { return false; } })());
+  const WORDS = "Filter: Alpha, Beta, Gamma";            // 26 characters = 182px
+  const phone = run(WORDS, 83), wide = run(WORDS, 220), exact = run(WORDS, 182 + 24);
+  ok("a box too narrow for the words reads «Filter» (a 375px phone: 37 to 83px)", phone.attrs.placeholder === "Filter");
+  ok("a box wide enough keeps the archive's words (220px; 182 + the padding exactly fits)", wide.attrs.placeholder === WORDS && exact.attrs.placeholder === WORDS);
+  phone.resize(300); wide.resize(60);
+  ok("turning to a wider screen brings the words back, and a narrower one takes them away", phone.attrs.placeholder === WORDS && wide.attrs.placeholder === "Filter");
+  wide.resize(0);
+  ok("a hidden box (width 0) is left as it was, not measured", wide.attrs.placeholder === "Filter" && run(WORDS, 0).attrs.placeholder === WORDS);
+  ok("«Filter by a word» (an archive with no example words) is held to the same rule", run("Filter by a word", 60).attrs.placeholder === "Filter" && run("Filter by a word", 200).attrs.placeholder === "Filter by a word");
+  ok("a box with no placeholder is left alone", run("", 50).attrs.placeholder === "");
+  ok("with no canvas nothing is changed and nothing throws", (() => { try { const attrs = { placeholder: WORDS }; new Function("q", "document", "window", "getComputedStyle", snip)({ clientWidth: 50, getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } }, { createElement: () => ({}) }, { addEventListener() {} }, () => ({})); return attrs.placeholder === WORDS; } catch (e) { return false; } })());
 }
 
 /* every class the new markup writes begins wn- */

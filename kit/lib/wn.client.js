@@ -72,15 +72,24 @@
     if (tb) { var h = Math.round(tb.getBoundingClientRect().height) + "px"; rootEl.style.setProperty("--wn-bar", h); rootEl.style.setProperty("--wn-tally-h", h); }
   }
   window.addEventListener("resize", geo);
-  /* THE WORD BOX ON A PHONE: below 720px it shares the first line with the period buttons and the Filters button and is about 70px wide, so «Filter: Alpha, Beta, Gamma»
-     read «Filter: F». It says «Filter» there (the full words are kept and come back on a wider screen; the label for a screen reader is the same either way). */
-  if (q && window.matchMedia) {
-    var phFull = q.getAttribute("placeholder") || "", phMq = window.matchMedia("(max-width:720px)");
-    var phSet = function () { if (phFull) q.setAttribute("placeholder", phMq.matches ? "Filter" : phFull); };
-    phSet();
-    if (phMq.addEventListener) phMq.addEventListener("change", phSet); else if (phMq.addListener) phMq.addListener(phSet);
-  }
   if (typeof ResizeObserver === "function") { var ro = new ResizeObserver(geo); if (hdr) ro.observe(hdr); if (tb) ro.observe(tb); }
+  /* THE WORD BOX'S PLACEHOLDER: «Filter: Alpha, Beta, Gamma» (the archive's example words) when it fits the box, else «Filter». On a 375px phone the box shares the first line
+     with the period buttons and the Filters button and is 37 to 83px wide, and the long text read «Filter: F». The text is measured with the box's own font (a canvas), so a
+     wider phone or a tablet keeps the words and nothing is guessed from a screen width. */
+  if (q && document.createElement) {
+    var phFull = q.getAttribute("placeholder") || "", phCv = document.createElement("canvas"), phCx = phCv.getContext && phCv.getContext("2d");
+    var phFit = function () {
+      if (!phFull || !phCx || !q.clientWidth) return;
+      var cs = getComputedStyle(q);
+      phCx.font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+      var room = q.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), want = phCx.measureText(phFull).width <= room ? phFull : "Filter";
+      if (q.getAttribute("placeholder") !== want) q.setAttribute("placeholder", want);
+    };
+    phFit();
+    window.addEventListener("resize", phFit);
+    if (typeof ResizeObserver === "function") new ResizeObserver(phFit).observe(q);       /* the box changes width when the period buttons are shown, with no resize of the window */
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(phFit);
+  }
   /* a day is counted from the reader's own date: «the last 7 days» is today and the six before it, however long ago the page was built */
   var now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5;
   function dayNumOf(iso) { return Date.parse(iso + "T00:00:00Z") / 864e5; }
