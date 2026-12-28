@@ -73,6 +73,28 @@ ok("the older days are painted with the Atlas receipts already read (a wn:days e
 ok("an empty period says which day the latest entry is and offers everything (it used to say «Nothing recorded in the last 7 days» and stop)", /Show everything/.test(js) && /The latest entry is /.test(js) && /Nothing recorded yet\./.test(js));
 ok("a quiet archive opens on the period that has work and says so (server line and script line)", /id="wn-stale"/.test(wn) && /Nothing was recorded in the last 30 days\. This is the most recent work/.test(js));
 
+/* 5. the word box (28 December 2026): «Filter: F» on a 375px phone, «Filter: Alpha, Beta,» at 768px. A phone's box says «Filter»; elsewhere the box is 240px, and it ends a long placeholder with an ellipsis */
+ok("the word box is 240px where there is room (it was its 20 default characters, 148px) and may shrink; the input fills it", /\.wn-find\{[^}]*flex:0 1 240px[^}]*min-width:0/.test(css) && /\.wn-find input\{[^}]*width:100%[^}]*box-sizing:border-box/.test(css));
+ok("a placeholder too long for the box ends in an ellipsis, not a hard cut", /\.wn-find input\{[^}]*text-overflow:ellipsis/.test(css) && /\.wn-find input::placeholder\{text-overflow:ellipsis\}/.test(css));
+ok("the built placeholder is unchanged (wn_compat compares it): «Filter: <tries>», else «Filter by a word»", /placeholder=\{tries \? "Filter: " \+ tries : "Filter by a word"\}/.test(wn));
+{
+  const snip = (js.match(/if \(q && window\.matchMedia\) \{[\s\S]*?\n  \}\n/) || [""])[0];
+  ok("the script shortens the placeholder under 720px and says so in one place", /max-width:720px/.test(snip) && /"Filter"/.test(snip));
+  const run = (matches, tries) => {
+    const attrs = { placeholder: tries }; let listener = null; const mq = { matches, addEventListener: (_e, f) => { listener = f; } };
+    const q = { getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } };
+    new Function("q", "window", snip)(q, { matchMedia: () => mq });
+    return { attrs, flip: (m) => { mq.matches = m; listener && listener(); } };
+  };
+  const a = run(true, "Filter: Alpha, Beta, Gamma"), b = run(false, "Filter: Alpha, Beta, Gamma"), c = run(true, "Filter by a word");
+  ok("a phone's box reads «Filter»", a.attrs.placeholder === "Filter" && c.attrs.placeholder === "Filter");
+  ok("a wider screen keeps the archive's words", b.attrs.placeholder === "Filter: Alpha, Beta, Gamma");
+  a.flip(false); b.flip(true);
+  ok("turning the phone to a wider width brings the words back, and the other way round", a.attrs.placeholder === "Filter: Alpha, Beta, Gamma" && b.attrs.placeholder === "Filter");
+  const none = run(true, ""); ok("a box with no placeholder is left alone", none.attrs.placeholder === "");
+  ok("with no matchMedia nothing is changed and nothing throws", (() => { try { const attrs = { placeholder: "Filter: x" }; new Function("q", "window", snip)({ getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } }, {}); return attrs.placeholder === "Filter: x"; } catch (e) { return false; } })());
+}
+
 /* every class the new markup writes begins wn- */
 const classes = [...(wn + day).matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean);
 ok("every class in What's new begins wn- (or is one of the page's own: on, research, corrected, o-*, found, nil, partial, blocked, in-atlas ...)", classes.filter((c) => !/^(wn-|on$|research$|corrected$|o-|found$|nil$|partial$|blocked$|in-atlas$|going-live$|not-sent$|nothing-to-send$)/.test(c)).length === 0);

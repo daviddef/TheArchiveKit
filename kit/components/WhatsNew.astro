@@ -214,7 +214,7 @@ const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB"
   .wn-tally b{color:var(--ink)}
   .wn-scroll{display:contents}
   .wn-periods{order:1;display:inline-flex;flex:none;border:1px solid var(--rule-strong);border-radius:999px;overflow:hidden}
-  .wn-find{order:2;margin-left:auto}
+  .wn-find{order:2;margin-left:auto;flex:0 1 240px;min-width:0}   /* the box is 240px wide where there is room (it was only as wide as its 20 default characters, 148px, which cut «Filter: Alpha, Beta, Gamma»); a phone's rule below lets it take what the first line leaves */
   .wn-chips{order:3;flex:1 0 100%;min-width:0;display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 28px 2px 1px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
   .wn-chips::-webkit-scrollbar{display:none}
   .wn-periods[hidden],.wn-chip[hidden],.wn-older[hidden]{display:none}
@@ -234,7 +234,8 @@ const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB"
   .wn-chip.research.on{background:var(--accent-wash)}
   .wn-chip.corrected,.wn-chip2.corrected{color:var(--ochre,#8a5a12);border-color:var(--ochre,#b98a3e)}
   .wn-chip.corrected.on{background:var(--accent-wash)}
-  .wn-find input{font-family:var(--sans);font-size:13px;padding:7px 12px;width:min(260px,100%);border:1px solid var(--rule-strong);border-radius:999px;background:var(--panel);color:var(--ink)}
+  .wn-find input{font-family:var(--sans);font-size:13px;padding:7px 12px;width:100%;box-sizing:border-box;text-overflow:ellipsis;border:1px solid var(--rule-strong);border-radius:999px;background:var(--panel);color:var(--ink)}
+  .wn-find input::placeholder{text-overflow:ellipsis}
   .wn-find input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   .wn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
@@ -455,7 +456,7 @@ const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB"
     .wn-periods{flex:none}
     .wn-per{position:relative;font-size:12.5px;padding:7px 9px}
     .wn-lw{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-    .wn-find{order:2;flex:1 1 0;min-width:0;margin:0}.wn-find input{width:100%;box-sizing:border-box;padding:5px 11px;font-size:13px;text-overflow:ellipsis}.wn-find input::placeholder{text-overflow:ellipsis}
+    .wn-find{order:2;flex:1 1 0;min-width:0;margin:0}.wn-find input{padding:5px 11px;font-size:13px}
     .wn-chips{padding:1px 34px 1px 1px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent)}
     .wn-chip{padding:4px 8px 4px 7px}
     .wn-sum{flex-direction:column;gap:3px;padding:6px 10px}

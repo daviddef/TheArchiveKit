@@ -72,7 +72,7 @@
     if (tb) { var h = Math.round(tb.getBoundingClientRect().height) + "px"; rootEl.style.setProperty("--wn-bar", h); rootEl.style.setProperty("--wn-tally-h", h); }
   }
   window.addEventListener("resize", geo);
-  /* THE WORD BOX ON A PHONE: below 720px it shares the first line with the period buttons and the Filters button and is about 70px wide, so «Filter: Žubrinić, Smokvica»
+  /* THE WORD BOX ON A PHONE: below 720px it shares the first line with the period buttons and the Filters button and is about 70px wide, so «Filter: Alpha, Beta, Gamma»
      read «Filter: F». It says «Filter» there (the full words are kept and come back on a wider screen; the label for a screen reader is the same either way). */
   if (q && window.matchMedia) {
     var phFull = q.getAttribute("placeholder") || "", phMq = window.matchMedia("(max-width:720px)");
