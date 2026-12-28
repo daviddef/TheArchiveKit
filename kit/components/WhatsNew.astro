@@ -82,12 +82,13 @@ const wnData = {
 const staleNote = waiting && plan.stale ? plan.stale : null;
 const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 ---
+  <script is:inline>/* the page has script: the period buttons are not drawn yet (wn.client.js shows them), so their room is held (see .wn-js .wn-periods[hidden]); if they are still hidden at load the script has failed, and the room is given back */(function(){var h=document.documentElement;h.classList.add("wn-js");window.addEventListener("load",function(){var b=document.getElementById("wn-periods");if(b&&b.hidden)h.classList.remove("wn-js")})})()</script>
   <div class="wn-tally" role="group" aria-label="Summary and filters">
     <div class="wn-scroll">
       <span class="wn-periods" id="wn-periods" role="group" aria-label="Period" hidden>
-        <button type="button" class="wn-per" data-days="7" aria-pressed="false"><span class="wn-lw">Last </span>7 days</button>
-        <button type="button" class="wn-per" data-days="30" aria-pressed="false"><span class="wn-lw">Last </span>30 days</button>
-        <button type="button" class="wn-per" data-days="0" aria-pressed="true">Everything</button>
+        <button type="button" class="wn-per" data-days="7" aria-pressed={dper === 7 ? "true" : "false"}><span class="wn-lw">Last </span>7 days</button>
+        <button type="button" class="wn-per" data-days="30" aria-pressed={dper === 30 ? "true" : "false"}><span class="wn-lw">Last </span>30 days</button>
+        <button type="button" class="wn-per" data-days="0" aria-pressed={dper === 0 ? "true" : "false"}>Everything</button>
       </span>
       <span class="wn-chips">
         <button type="button" class="wn-chip on" data-k="all">All</button>
@@ -218,6 +219,11 @@ const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB"
   .wn-chips{order:3;flex:1 0 100%;min-width:0;display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 28px 2px 1px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
   .wn-chips::-webkit-scrollbar{display:none}
   .wn-periods[hidden],.wn-chip[hidden],.wn-older[hidden]{display:none}
+  /* The buttons are shown by the script once it has read the reader's date, and until then they took no room, so on a phone the word box was a full row and then jumped to beside them
+     (0.012 of layout shift, measured at 375px). With script (html.wn-js, set by the line above the toolbar) they keep their room, invisible and out of the tab order; with no script
+     the class is never set, they stay out of the layout, and the word box simply has the line. The pressed button is drawn pressed in the HTML too (the period the page opens on at
+     build time), because the pressed one is bold and so wider, and the box beside it would otherwise change its width when the script chose another. */
+  .wn-js .wn-periods[hidden]{display:inline-flex;visibility:hidden}
   .wn-per{font-family:var(--sans);font-size:13px;line-height:1;padding:8px 13px;border:0;border-radius:0;background:transparent;color:var(--ink-2);cursor:pointer;white-space:nowrap}
   .wn-per+.wn-per{border-left:1px solid var(--rule-strong)}
   .wn-per:hover{color:var(--accent)}
@@ -339,7 +345,8 @@ const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB"
   /* the chip line: «Updated» and «Found for N people» flow as one line (their wrappers step aside) */
   .wn-up,.wn-for{display:contents}
   .wn-upl,.wn-forl{font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
-  .wn-pg{display:inline-block;flex:0 1 auto;min-width:0;max-width:min(30ch,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;padding:0 7px;border-radius:4px;border:1px solid var(--rule);font-size:12px;line-height:1.6;color:var(--accent);text-decoration:none}
+  /* the page chip's cap: 30 of Libre Franklin's zeros (0.688em each) = 20.64em at 12px (247.7px); in ch it was 206px in the Arial fallback and 248px in the web font */
+  .wn-pg{display:inline-block;flex:0 1 auto;min-width:0;max-width:min(20.64em,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;padding:0 7px;border-radius:4px;border:1px solid var(--rule);font-size:12px;line-height:1.6;color:var(--accent);text-decoration:none}
   .wn-pg:hover{border-color:var(--accent);text-decoration:underline}
   .wn-lo{font-size:12px;font-style:italic;color:var(--ink-3)}
   /* the outcome chips take their colour from the row pill they filter to, so the chip and the pill read as one thing.
@@ -357,7 +364,7 @@ const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB"
   .wn-grp[hidden]{display:none}
   .wn-older{margin-top:6px}
   .wn-older>summary{cursor:pointer;padding:10px 0 14px;font-family:var(--sans);font-size:13.5px;color:var(--accent);font-weight:600}
-  .wn-foot{margin-top:10px;padding:18px 20px;border-radius:12px;background:var(--accent-wash);border:1px solid var(--rule);max-width:64ch}
+  .wn-foot{margin-top:10px;padding:18px 20px;border-radius:12px;background:var(--accent-wash);border:1px solid var(--rule);max-width:30.72em}   /* em, not ch: a ch is the width of the box's own font's zero, and Georgia's (the fallback) is 10.1px against EB Garamond's 9.12px at 19px, so the box was 646px wide until the web font arrived and 583px after, and its text re-wrapped and moved the days above it. 30.72em is 64 of EB Garamond's zeros (0.48em each), the same box in either font */
   .wn-warm{margin:0 0 6px;font-family:var(--serif);font-size:18px;line-height:1.45;color:var(--ink)}
   .wn-cap{margin:0;font-family:var(--sans);font-size:12.5px;color:var(--ink-3)}
   @media (prefers-reduced-motion:reduce){.wn-item{transition:none}.wn-item:hover{transform:none}}
@@ -469,7 +476,7 @@ const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB"
     .wn-row{padding:5px 0;gap:2px 10px}
     .wn-rt,.wn-rt a.wn-ta{line-height:1.3}
     .wn-rm{font-size:12.5px;line-height:1.4}
-    .wn-pg{max-width:min(23ch,100%)}
+    .wn-pg{max-width:min(15.82em,100%)}   /* 23 of Libre Franklin's zeros (0.688em each) at 12px, as above */
     .wn-head{font-size:16px}
   }
 </style>

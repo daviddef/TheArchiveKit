@@ -35,7 +35,7 @@ ok("on a phone the toolbar is NOT a column of the old one-row scroller (period a
 ok("on a phone the word box shares the first line with the period (it takes the rest of the row)", /\.wn-find\{[^}]*flex:1 1 0/.test(phone) && /\.wn-periods\{flex:none\}/.test(phone));
 ok("the chips are their own line (100% basis) that scrolls sideways, with a fade at the right edge, at every width", /\.wn-chips\{order:3;flex:1 0 100%[^}]*overflow-x:auto/.test(css) && /mask-image:linear-gradient\(to right/.test(css));
 ok("'Last' is dropped from the period buttons on a phone but stays in the button's name (visually hidden, not display:none)", /<span class="wn-lw">Last <\/span>7 days/.test(wn) && /\.wn-lw\{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect\(0 0 0 0\)/.test(phone) && !/\.wn-lw\{display:none/.test(phone));
-ok("the markup the receipts script and the filter use is unchanged: data-k on a chip, data-days on a period, #wn-q, #wn-periods", /class="wn-chip on" data-k="all"/.test(wn) && /data-k=\{`o:\$\{k\}`\}/.test(wn) && /class="wn-per" data-days="0" aria-pressed="true"/.test(wn) && /id="wn-q"/.test(wn) && /id="wn-periods"/.test(wn));
+ok("the markup the receipts script and the filter use is unchanged: data-k on a chip, data-days on a period, #wn-q, #wn-periods", /class="wn-chip on" data-k="all"/.test(wn) && /data-k=\{`o:\$\{k\}`\}/.test(wn) && /class="wn-per" data-days="0" aria-pressed=\{dper === 0 \? "true" : "false"\}/.test(wn) && /id="wn-q"/.test(wn) && /id="wn-periods"/.test(wn));
 ok("the receipts' hooks are unchanged: data-key, data-state and .wn-ax on every row", /class="wn-ax" data-key=\{e\.key\} data-state=\{e\.atlas \? e\.atlas\.state : undefined\}/.test(day));
 
 /* the About line of a correction: at most 8 names, the rest in a <details> with every link still in the page */
@@ -100,6 +100,15 @@ ok("the built placeholder is unchanged (wn_compat compares it): «Filter: <tries
   ok("«Filter by a word» (an archive with no example words) is held to the same rule", run("Filter by a word", 60).attrs.placeholder === "Filter" && run("Filter by a word", 200).attrs.placeholder === "Filter by a word");
   ok("a box with no placeholder is left alone", run("", 50).attrs.placeholder === "");
   ok("with no canvas nothing is changed and nothing throws", (() => { try { const attrs = { placeholder: WORDS }; new Function("q", "document", "window", "getComputedStyle", snip)({ clientWidth: 50, getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } }, { createElement: () => ({}) }, { addEventListener() {} }, () => ({})); return attrs.placeholder === WORDS; } catch (e) { return false; } })());
+}
+
+/* 6. layout shift (28 December 2026, second pass): two things that moved the page after it had been drawn */
+{
+  const widths = css.match(/max-width:[^;}]*/g) || [];
+  ok("no width in What's new is set in ch: a ch is the width of the box's own font's zero, which differs between the fallback font and the web font, so the box changed width when the font arrived (the footer note was 646px, then 583px)", !/\d(\.\d+)?ch\b/.test(css) && /\.wn-foot\{[^}]*max-width:30\.72em/.test(css) && /\.wn-pg\{[^}]*max-width:min\(20\.64em,100%\)/.test(css) && /\.wn-pg\{max-width:min\(15\.82em,100%\)\}/.test(css) && widths.length > 0);
+  ok("the period buttons keep their room before the script shows them, but only when the page has script (html.wn-js, set by a line above the toolbar), so a page with no script has no blank gap", /\.wn-js \.wn-periods\[hidden\]\{display:inline-flex;visibility:hidden\}/.test(css) && /<script is:inline>[^\n]*classList\.add\("wn-js"\)[^\n]*<\/script>\s*\n\s*<div class="wn-tally"/.test(wn));
+  ok("the room is given back if the buttons are still hidden at load (the script failed or found no data)", /addEventListener\("load"[^\n]*getElementById\("wn-periods"\)[^\n]*\.hidden\)[^\n]*classList\.remove\("wn-js"\)/.test(wn));
+  ok("the period the page opens on at build time is the pressed button in the HTML (the pressed one is bold and wider; the word box beside it must not change width)", /data-days="7" aria-pressed=\{dper === 7 \?/.test(wn) && /data-days="30" aria-pressed=\{dper === 30 \?/.test(wn));
 }
 
 /* every class the new markup writes begins wn- */
