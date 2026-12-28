@@ -14,6 +14,8 @@ python3 kit/tools/sourcelink.py --dist dist --root ..
 `--check` changes nothing. `--report FILE` lists, page by page, what was linked and what had no address; keep that file private.
 `--base /path/` if the site is not served from the root. A second run changes nothing. Self-test: `python3 kit/tools/sourcelink_selftest.py`.
 
+The same run also reaches the **older days of `/whats-new/`**: the rows that are not in the page but in `whats-new-older/<day>.json` (What's new v3). It reads each file the page lists in its `#wn-data` block (and any `whats-new*older*/*.json` that no page lists), links the file's `html` by the same rules, and writes the file back, compact, only when a link was added; the summary line counts them («and 3 older-day files»). Without this a source name was a link on the page and plain text once its day moved into a file. No archive needs a change beyond re-pinning the Kit (`kit/docs/whats-new.md`, "Follow-ups").
+
 ## Where an address comes from
 
 Nowhere else than these four. Nothing is guessed or assembled from a pattern the source does not publish.
