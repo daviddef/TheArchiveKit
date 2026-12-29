@@ -52,10 +52,17 @@ g.node.is-ours > circle:first-of-type { fill: var(--ours-soft); }
 .sp-g.is-ours { padding-left: .8rem; border-radius: 3px; }
 .sp-cg.is-ours { padding-left: .6rem; }
 
-/* a person page: the quiet band under the name, and the chart's relative cards */
-.ours-band { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .9rem; margin: .5rem 0 .2rem; padding: .45rem .8rem .4rem;
+/* a person page: the quiet band under the name, and the chart's relative cards.
+   The band is a paragraph of running text (the bold line, then the link), NOT a flex row (28 December 2026). As a wrapping flex row its height was
+   decided twice, by whether the bold line wraps and by whether the link then fits beside it, and the first depends on the font: the line is in capitals, and
+   Libre Franklin's capitals are about 3.3% narrower than the size-adjusted Arial fallback's (the fallback's 102.9% is measured on lower-case prose), so at a
+   375px phone the line was 313px in the web font on a 313.4px line and 323px in the fallback: two lines, then one when the font arrived, 17px of
+   shift (about 0.2 of 0.21 on Booyzen's person page at 375px; its band was a different height in the two fonts at every width from 375 to 384px, and again at 473 to 481).
+   Flowed as text the link follows the line wherever it fits and the two fonts give the same number of lines at 375 to 384; what is left is where the
+   WHOLE of the band just fits on one line (about 473 to 481px for «story generation 2»), and the half-pixel the second face's line box differs by. */
+.ours-band { margin: .5rem 0 .2rem; padding: .45rem .8rem .4rem;
   border-radius: 3px; font-family: var(--st-sans, var(--sans, system-ui, sans-serif)); font-size: 13px; line-height: 1.4; color: var(--ours-ink); max-width: 38rem; }
-.ours-band b { font-weight: 600; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; }
+.ours-band b { font-weight: 600; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; margin-right: .9rem; }
 .ours-band a { color: var(--ours-ink); text-decoration-color: var(--ours); }
 .ptree .sw.is-ours { background: var(--ours-soft); box-shadow: inset 0 3px 0 var(--ours); }
 .ptree .node.is-ours { background: var(--ours-soft); box-shadow: inset 0 3px 0 var(--ours); }

@@ -47,5 +47,11 @@ for (const [label, from, to, must, extra] of faults) {
   n++; if (failed.includes(must)) console.log("  ok    planted fault '" + label + "' is caught (" + must + ")"); else { bad++; console.log("  FAIL  planted fault '" + label + "' was NOT caught"); }
   fs.rmSync(d, { recursive: true, force: true });
 }
+{
+  /* the head's entry wraps whole (28 December 2026): its number and title are one unit, so a line that just fits in the web font and not in the size-adjusted fallback (capitals are ~3% wider there) does not send the number sideways when the font arrives */
+  const head = fs.readFileSync(path.join(here, "..", "components", "BookHead.astro"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const r = (head.match(/\.bk-pos a\s*\{([^}]*)\}/) || [, ""])[1];
+  n++; if (/display:\s*inline-block/.test(r) && /max-width:\s*100%/.test(r)) console.log("  ok    the head's entry (number and title) is one inline-block, held inside the line"); else { bad++; console.log("  FAIL  the head's entry must be an inline-block with max-width:100% (.bk-pos a)"); }
+}
 console.log(bad ? "\n" + bad + " of " + n + " FAILED" : "\n  ok    " + n + " checks: the order of the book and where each page sits");
 process.exit(bad ? 1 : 0);

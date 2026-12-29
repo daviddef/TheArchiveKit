@@ -108,6 +108,13 @@ for (const [name, T] of Object.entries(themes)) {
 }
 yes("story.css still defines the fallbacks this test assumes", ["#7a2e1f", "#7a5200", "#5f584a", "#a8442b", "#845c15", "#d98b72", "#e0b45c"].every((c) => story_css.toLowerCase().includes(c)));
 yes("every rule in ours.css that sets the root tokens is :where() (an archive's own value wins)", !/^:root\s*\{[^}]*--ours/m.test(css));
+{
+  /* the band's layout (28 December 2026): running text, not a wrapping flex row, so its height does not depend on which font the bold line is set in */
+  const band = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const bandRule = (band.match(/\.ours-band\s*\{([^}]*)\}/) || [, ""])[1], boldRule = (band.match(/\.ours-band b\s*\{([^}]*)\}/) || [, ""])[1];
+  yes("the band is running text, not a flex row (a wrapping row's height changed when the web font arrived: the bold line is in capitals, 3.3% narrower in Libre Franklin than in its Arial fallback, so at 375px it wrapped in one and not the other)", !/display\s*:\s*(inline-)?(flex|grid)|flex-wrap|\bgap\s*:/.test(bandRule) && bandRule.includes("max-width"));
+  yes("the space between the bold line and the link is the bold line's own right margin (a wrapped link does not start indented)", /margin-right:\s*\.9rem/.test(boldRule) && !/\.ours-band a\s*\{[^}]*margin-left/.test(band));
+}
 console.log("proof: the rules fail on a tint that would not pass");
 yes("contrast: a pale yellow-grey fails the ink rule", ratio("#6b665e", "#cfc9a0") < 4.5);
 yes("hue: a terracotta tint is refused", dh("#c0583a", "#a8442b") < 45);
