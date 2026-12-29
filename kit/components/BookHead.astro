@@ -67,5 +67,19 @@ const label = show
   .bk-rail i { flex: 1; background: var(--h); }
   .bk-rail i.todo { opacity: .22; }
   .bk-rail i.done { opacity: .6; }
-  @media (max-width: 640px) { .bk-row { padding: 8px 16px; } }
+  /* On a phone the head is ONE line in every font (30 December 2026). The row wrapped, and its text («PART VII · … VII.15», «FRONT MATTER · F.2», in 11px capitals) sits within a few pixels of
+     the width of a 375px phone, where the size-adjusted fallback (capitals about 3% wider than Libre Franklin's) and the web font disagree about whether it wraps: the row was 58.6px tall in one
+     font and 30.3px in the other, and an entry wrapped to a second line in one only (the biggest source of layout shift on the story and person pages). So below 641px the row does not wrap: the
+     controls (Prev, Next, Contents; sizes unchanged) keep their room and the words give way, the part's label first (it shrinks sixteen times as fast as the entry, so «F.2» or «VII.15» stays whole as long as it can), each under an ellipsis (the full
+     text is still in the page; the part label and the entry are links, and the Contents link is always there). !important because an archive's own rules («body .bk-head .bk-row{padding…}»,
+     the prose rules) are more specific than a scoped rule here and one of them would put the wrap back. At 641px and up nothing changes. */
+  @media (max-width: 640px) {
+    .bk-row { padding: 8px 16px; }
+    .bk-head .bk-row { flex-wrap: nowrap !important; align-items: baseline !important; }
+    .bk-head .bk-where { display: flex !important; flex: 1 1 0 !important; min-width: 0 !important; overflow: hidden !important; white-space: nowrap !important; }
+    .bk-head .bk-where > :first-child { flex: 0 8 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+    .bk-head .bk-pos { flex: 0 .5 auto !important; min-width: 0 !important; margin-left: .35em; overflow: hidden !important; text-overflow: ellipsis !important; }
+    .bk-head .bk-pos a { display: inline !important; }
+    .bk-head .bk-nav { flex: none !important; white-space: nowrap; }
+  }
 </style>

@@ -52,6 +52,14 @@ for (const [label, from, to, must, extra] of faults) {
   const head = fs.readFileSync(path.join(here, "..", "components", "BookHead.astro"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const r = (head.match(/\.bk-pos a\s*\{([^}]*)\}/) || [, ""])[1];
   n++; if (/display:\s*inline-block/.test(r) && /max-width:\s*100%/.test(r)) console.log("  ok    the head's entry (number and title) is one inline-block, held inside the line"); else { bad++; console.log("  FAIL  the head's entry must be an inline-block with max-width:100% (.bk-pos a)"); }
+  /* on a phone the head is one line in every font (30 December 2026): the row does not wrap, the controls keep their room, the words are cut with an ellipsis */
+  const phone = (head.match(/@media \(max-width:\s*640px\)\s*\{([\s\S]*?)\n  \}/) || [, ""])[1];
+  const rule = (sel) => (phone.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\>]/g, "\\$&") + "\\s*\\{([^}]*)\\}")) || [, ""])[1];
+  const t = (label, v) => { n++; if (v) console.log("  ok    " + label); else { bad++; console.log("  FAIL  " + label); } };
+  t("below 641px the head's row does not wrap (!important: an archive's own .bk-row rules are more specific than a scoped one)", /flex-wrap:\s*nowrap\s*!important/.test(rule(".bk-head .bk-row")));
+  t("below 641px the words (.bk-where) give way: they take the room left, may shrink to nothing, and do not wrap", /flex:\s*1 1 0/.test(rule(".bk-head .bk-where")) && /min-width:\s*0/.test(rule(".bk-head .bk-where")) && /white-space:\s*nowrap/.test(rule(".bk-head .bk-where")) && /overflow:\s*hidden/.test(rule(".bk-head .bk-where")));
+  t("below 641px the part's label and the entry are each cut with an ellipsis, the label shrinking faster than the entry", /text-overflow:\s*ellipsis/.test(rule(".bk-head .bk-where > :first-child")) && /flex:\s*0 8 auto/.test(rule(".bk-head .bk-where > :first-child")) && /text-overflow:\s*ellipsis/.test(rule(".bk-head .bk-pos")) && /flex:\s*0 \.5 auto/.test(rule(".bk-head .bk-pos")));
+  t("below 641px the controls (Prev, Next, Contents) never shrink or wrap, and nothing sets their size", /flex:\s*none/.test(rule(".bk-head .bk-nav")) && !/(font-size|padding|width|height)/.test(rule(".bk-head .bk-nav")));
 }
 console.log(bad ? "\n" + bad + " of " + n + " FAILED" : "\n  ok    " + n + " checks: the order of the book and where each page sits");
 process.exit(bad ? 1 : 0);
