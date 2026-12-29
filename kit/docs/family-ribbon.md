@@ -73,6 +73,8 @@ defines them is `:where()`, so the archive's value wins whatever the order of th
 | `Spine` | a row with a `person` slug that is in the file |
 | `PersonPage` | a quiet band under the name, **On our direct line · generation n**, with "in the story →"; `PersonChart`'s relatives whose row carries `slug` |
 
+The band is running text (`styles/ours.css`: the bold line, then the link, the space between them the bold line's `margin-right`), not a wrapping flex row. As a flex row its height changed when the web font arrived: the line is in capitals, and Libre Franklin's capitals are about 3.3% narrower than its size-adjusted Arial fallback's, so at a 375px phone the line wrapped in the fallback and not in the web font (17px of shift. Booyzen's person page at 375px, median of 5, 4x CPU, real fonts: 0.214 with the band as a flex row, 0.139 with only the band fixed, 0.0034 with the book head's breadcrumb fixed too; see `docs/font-fallback.md`). The band's other half is the same rule as the book head's: a box's height must not depend on whether a line of capitals just fits. `familyribbon_logic.mjs` holds that the band is not a flex or grid box.
+
 A page with any tinted card, node or row carries the legend `tinted = our direct line` (the components print it).
 
 ## The family ribbon: `src/data/family-lines.json`

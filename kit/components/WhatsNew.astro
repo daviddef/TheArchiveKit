@@ -249,6 +249,10 @@ const fmtLong = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB"
   .wn-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:0 0 8px;font-family:var(--sans);font-size:13px;color:var(--ink-2)}
   .wn-meta b{color:var(--ink)}
   .wn-count{margin:0;font-family:var(--sans);font-size:12.5px;color:var(--ink-3);min-height:0}
+  /* While the loader works its words («Loading the earlier days (1 of 3)…», 194px) share the line with «N entries in the last 30 days» (171px); on a 375px phone (339px of line) they did not fit, wrapped under it
+     (the line 21px tall to 41px) and went away when the files were in (back to 21px: 0.014 of Falco's 0.017 at 375px). While loading the words take what room is left on the line and are cut with an ellipsis
+     (the full text is still in the element, for the screen reader); a result that stays, like «Nothing recorded in the last 7 days» with its button, is never cut. */
+  .wn-count.wn-ldg{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .wn-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:0 0 14px;padding:7px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--panel,transparent)}
   .wn-sum .wn-sh{flex:none;margin:0;font-family:var(--mono);font-size:10.5px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
   /* the figures WRAP at every width (28 December 2026): at 768px six of them are about 600px of content in a 513px box, and a strip that scrolls sideways hid the last one */

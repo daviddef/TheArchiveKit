@@ -111,6 +111,13 @@ ok("the built placeholder is unchanged (wn_compat compares it): «Filter: <tries
   ok("the period the page opens on at build time is the pressed button in the HTML (the pressed one is bold and wider; the word box beside it must not change width)", /data-days="7" aria-pressed=\{dper === 7 \?/.test(wn) && /data-days="30" aria-pressed=\{dper === 30 \?/.test(wn));
 }
 
+/* 7. the loader's words stay on the meta line (28 December 2026, third pass): the line went 21px, 41px, 21px at 375 while the earlier days loaded */
+{
+  const ld = (rulesOf(".wn-count.wn-ldg")[0] || "");
+  ok("while the earlier days load, the words in .wn-count take the room left on the .wn-meta line and are cut, so the line is one line high before, during and after (it was 21px, 41px, 21px at 375px)", /flex:1 1 0/.test(ld) && /min-width:0/.test(ld) && /white-space:nowrap/.test(ld) && /overflow:hidden/.test(ld) && /text-overflow:ellipsis/.test(ld));
+  ok("the cut applies only while loading: wn-ldg is added where the loader writes its words (the pump and the link to a day) and taken off in run() when it is not loading; a stayed result («Nothing recorded...» and its button) has no cut", (js.match(/classList\.add\("wn-ldg"\)/g) || []).length === 2 && /classList\.toggle\("wn-ldg", !!\(loading && msg\)\)/.test(js) && !/\.wn-count\{[^}]*(nowrap|ellipsis)/.test(css));
+}
+
 /* every class the new markup writes begins wn- */
 const classes = [...(wn + day).matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean);
 ok("every class in What's new begins wn- (or is one of the page's own: on, research, corrected, o-*, found, nil, partial, blocked, in-atlas ...)", classes.filter((c) => !/^(wn-|on$|research$|corrected$|o-|found$|nil$|partial$|blocked$|in-atlas$|going-live$|not-sent$|nothing-to-send$)/.test(c)).length === 0);
