@@ -7,11 +7,16 @@ the old Kit and one at the new, and fails on any difference in:
 
   rows     every `.wn-row` (its classes, its data-q / data-o, its words, its links, everything inside it), in order. The one additive attribute, `data-t` (the row's
            tags, read by the Source / Place / Tag filter), is ignored; so are the `wn-nw` marks the script adds in a browser (they are not in built HTML anyway)
-  filters  the period buttons (`.wn-per`: data-days, aria-pressed, words), the chips (`.wn-chip`: data-k, classes, words) and the word box (`#wn-q`)
+  filters  the period buttons (`.wn-per`: data-days, words; aria-pressed only with --strict-pressed), the chips (`.wn-chip`: data-k, classes, words) and the word box (`#wn-q`)
   hooks    every `data-key` and `data-state`, the number of `.wn-ax` boxes and whether each is `hidden`, the `data-k` and `data-days` values
 
-    python3 wn_compat.py --before dist-old --after dist-new [--with-older]
+    python3 wn_compat.py --before dist-old --after dist-new [--with-older] [--strict-pressed]
     python3 wn_compat.py --selftest
+
+Which period button is PRESSED (`aria-pressed` on a `.wn-per`) is ignored by default. Kit #68 draws the pressed button in the HTML to be the period the page opens on at
+build time (the pressed one is bold and so wider), where the old page always drew "Everything" pressed; so an old page and a new one differ in that one attribute, on
+purpose, on every archive. Which buttons there are, their data-days and their words are still compared. `--strict-pressed` compares the attribute too (to compare two
+builds of the same Kit version).
 
 --with-older: the new build keeps older days in files (the `older` prop and route); the rows of those files are appended to the page's own rows, and the whole must equal
 the old page's rows: the files are drawn by the same component, so a row is the same wherever it is drawn. (The page's order is the page's, then each file in the
@@ -76,11 +81,12 @@ def walk(n):
         yield from walk(k)
 
 
-def norm(n):
+def norm(n, strict_pressed=False):
     if isinstance(n, str):
         return re.sub(r"\s+", " ", n)
-    a = " ".join('%s="%s"' % (k, v) for k, v in sorted(n.attrs.items()) if k not in IGNORE_ATTRS)
-    return "<%s %s>%s</%s>" % (n.tag, a, "".join(norm(k) for k in n.kids), n.tag)
+    skip = IGNORE_ATTRS if (strict_pressed or "wn-per" not in n.classes()) else IGNORE_ATTRS | {"aria-pressed"}
+    a = " ".join('%s="%s"' % (k, v) for k, v in sorted(n.attrs.items()) if k not in skip)
+    return "<%s %s>%s</%s>" % (n.tag, a, "".join(norm(k, strict_pressed) for k in n.kids), n.tag)
 
 
 def find(root, cls=None, id_=None, attr=None):
@@ -93,9 +99,9 @@ def find(root, cls=None, id_=None, attr=None):
             yield n
 
 
-def facts(root, extra_roots=()):
-    rows = [norm(n) for r in (root, *extra_roots) for n in find(r, cls="wn-row")]
-    per = [(n.attrs.get("data-days"), n.attrs.get("aria-pressed"), norm(n)) for n in find(root, cls="wn-per")]
+def facts(root, extra_roots=(), strict_pressed=False):
+    rows = [norm(n, strict_pressed) for r in (root, *extra_roots) for n in find(r, cls="wn-row")]
+    per = [(n.attrs.get("data-days"), n.attrs.get("aria-pressed") if strict_pressed else None, norm(n, strict_pressed)) for n in find(root, cls="wn-per")]
     chips = [(n.attrs.get("data-k"), tuple(n.classes()), norm(n)) for n in find(root, cls="wn-chip")]
     q = [(n.attrs.get("placeholder"), n.attrs.get("type")) for n in find(root, id_="wn-q")]
     allroots = (root, *extra_roots)
@@ -122,11 +128,11 @@ def older_roots(dist, root):
     return []
 
 
-def compare(before, after, with_older=False):
+def compare(before, after, with_older=False, strict_pressed=False):
     """-> list of differences (empty = the same)"""
-    b = facts(before)
+    b = facts(before, (), strict_pressed)
     extra = older_roots(after[1], after[0]) if with_older else []
-    a = facts(after[0], extra)
+    a = facts(after[0], extra, strict_pressed)
     diffs = []
     for k in b:
         if b[k] != a[k]:
@@ -163,6 +169,11 @@ def selftest():
     ok("a lost row is caught", compare(A, (parse(page(row % "")), "/nowhere")) != [])
     ok("a changed chip hook is caught", compare(A, (parse(page(row % "" + row % "").replace('data-k="all"', 'data-k="everything"')), "/nowhere")) != [])
     ok("a changed period button is caught", compare(A, (parse(page(row % "" + row % "").replace('data-days="7"', 'data-days="8"')), "/nowhere")) != [])
+    pressed = parse(page(row % "" + row % "").replace('aria-pressed="false"', 'aria-pressed="true"'))
+    ok("pages that differ only in which period button is pressed are the same (Kit #68 draws the build-time period pressed)", compare(A, (pressed, "/nowhere")) == [])
+    ok("...unless --strict-pressed is given", compare(A, (pressed, "/nowhere"), strict_pressed=True) != [])
+    ok("the pressed attribute is ignored on the period buttons only: a changed aria-pressed inside a row is still caught", compare(A, (parse(page((row % "").replace('class="wn-ta"', 'class="wn-ta" aria-pressed="true"') + row % "")), "/nowhere")) != [])
+    ok("a real difference beside a changed pressed button still fails", compare(A, (parse(page(row % "" + row % "").replace('aria-pressed="false"', 'aria-pressed="true"').replace('data-days="7"', 'data-days="8"')), "/nowhere")) != [])
     import tempfile
     d = tempfile.mkdtemp()
     os.makedirs(os.path.join(d, "whats-new"))
@@ -181,16 +192,17 @@ if __name__ == "__main__":
     ap.add_argument("--before")
     ap.add_argument("--after")
     ap.add_argument("--with-older", action="store_true")
+    ap.add_argument("--strict-pressed", action="store_true", help="also compare which period button is aria-pressed (ignored by default)")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest:
         sys.exit(selftest())
     if not (a.before and a.after):
         ap.error("--before and --after are required")
-    d = compare(load(a.before), (load(a.after), a.after), a.with_older)
+    d = compare(load(a.before), (load(a.after), a.after), a.with_older, a.strict_pressed)
     for x in d:
         print("  FAIL  " + x)
     if not d:
-        b = facts(load(a.before))
+        b = facts(load(a.before), (), a.strict_pressed)
         print("  ok    wn_compat: %d rows, %d period buttons, %d chips, %d receipts keys: the same" % (len(b["rows"]), len(b["periods"]), len(b["chips"]), len(b["data-key"])))
     sys.exit(1 if d else 0)
