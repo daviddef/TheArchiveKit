@@ -164,7 +164,7 @@ Measured on the real Defranceschi page (headless Chrome, 4× CPU throttle, media
 :root{--serif:"EB Garamond","EB Garamond Fallback",Georgia,"Times New Roman",serif;--sans:"Libre Franklin","Libre Franklin Fallback","Helvetica Neue",Arial,sans-serif}
 ```
 
-(The percentages are the measured ratio of the real font's width to the fallback's for a paragraph of the log's own text; IBM Plex Mono is within 0.1% of Courier New and needs nothing.) `whatsnew_logic.mjs` holds each reservation in `npm test`.
+(The percentages are the measured ratio of the real font's width to the fallback's for a paragraph of the log's own text; IBM Plex Mono is within 0.1% of Courier New and needs nothing. **The snippet above is the first version: the current one, with the line-metric overrides, how every number is worked out, the Falco 90% case and why a `ch` width must be `em`, is in `docs/font-fallback.md`.**) `whatsnew_logic.mjs` holds each reservation in `npm test`.
 
 ### Two more causes of layout shift (28 December 2026, second pass)
 
