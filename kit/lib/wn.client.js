@@ -174,7 +174,7 @@
     (function step() {
       if (loaded >= chunks.length || oldestLoaded <= need) { loading = false; msg = ""; run(true); return; }
       msg = "Loading the earlier days" + (need === -Infinity ? " so that the filter covers the whole log" : "") + " (" + (loaded + 1) + " of " + chunks.length + ")…";
-      out.textContent = msg;
+      out.textContent = msg; out.classList.add("wn-ldg");
       loadNext().then(function (ok) { if (!ok) { loading = false; failed = true; msg = ""; run(true); return; } run(true, true); step(); });
     })();
   }
@@ -282,6 +282,7 @@
       if (!staleEl.hidden) staleEl.textContent = "Nothing was recorded in the last 30 days. This is the most recent work, up to " + fmtDay(table[0][0], true) + ".";
     }
     /* with an outcome chosen the honest figure is entries, not cards: the cards are only what holds them */
+    out.classList.toggle("wn-ldg", !!(loading && msg)); /* wn-ldg keeps the loader's words on the meta line (see .wn-count.wn-ldg) */
     if (loading && msg) { /* the loader owns the line while it works */ }
     else if (!cnt.cards) {
       out.textContent = "";
@@ -314,7 +315,7 @@
     if (!t && plan && !retried) {
       var n = dayNumOf(id.slice(1).length === 7 ? id.slice(1) + "-01" : id.slice(1));
       if (n === n && n >= table[table.length - 1][0] && n < oldestLoaded) {
-        loading = true; msg = "Loading the days back to " + fmtDay(n, true) + "…"; out.textContent = msg;
+        loading = true; msg = "Loading the days back to " + fmtDay(n, true) + "…"; out.textContent = msg; out.classList.add("wn-ldg");
         (function step() { if (loaded >= chunks.length || oldestLoaded <= n) { loading = false; msg = ""; run(true); openDay(true); return; } loadNext().then(function (ok) { if (!ok) { loading = false; failed = true; msg = ""; run(true); return; } step(); }); })();
       }
       return;
